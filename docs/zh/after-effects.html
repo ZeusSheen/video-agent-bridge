@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>把 Claude Code、Codex 接进 After Effects | Video Agent Bridge</title>
-<meta name="description" content="让 Claude Code 或 Codex 在 After Effects（Beta）27.1 里建合成、图层、文字、关键帧和效果。怎么打开，能做什么，现在还做不到什么。">
+<meta name="description" content="让 Claude Code 或 Codex 在 After Effects（Beta）里建合成、图层、文字、关键帧和效果。怎么打开，能做什么，现在还做不到什么。">
 <link rel="canonical" href="https://zeussheen.github.io/video-agent-bridge/zh/after-effects.html">
 <link rel="alternate" hreflang="en" href="https://zeussheen.github.io/video-agent-bridge/after-effects.html">
 <link rel="alternate" hreflang="zh-Hans" href="https://zeussheen.github.io/video-agent-bridge/zh/after-effects.html">
@@ -13,10 +13,10 @@
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="article">
 <meta property="og:title" content="把 Claude Code、Codex 接进 After Effects | Video Agent Bridge">
-<meta property="og:description" content="让 Claude Code 或 Codex 在 After Effects（Beta）27.1 里建合成、图层、文字、关键帧和效果。怎么打开，能做什么，现在还做不到什么。">
+<meta property="og:description" content="让 Claude Code 或 Codex 在 After Effects（Beta）里建合成、图层、文字、关键帧和效果。怎么打开，能做什么，现在还做不到什么。">
 <meta property="og:url" content="https://zeussheen.github.io/video-agent-bridge/zh/after-effects.html">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.0">
+<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' width='256' height='256'%3E%3Cdefs%3E%3ClinearGradient id='rim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0.55'/%3E%3Cstop offset='0.5' stop-color='%23fff' stop-opacity='0.12'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3CclipPath id='tile'%3E%3Crect width='256' height='256' rx='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='256' height='256' rx='56' fill='%2314143F'/%3E%3Cg clip-path='url(%23tile)'%3E%3Cpath d='M0 96L64 96L64 160L176 160L176 208L0 208Z' fill='%239999FF'/%3E%3Cpath d='M80 96L256 96L256 208L192 208L192 144L80 144Z' fill='%23C2C2FF'/%3E%3C/g%3E%3Cpath d='M96 32H160V64L136 88V224H120V88L96 64Z' fill='%23FF7A1A'/%3E%3Crect width='256' height='256' rx='56' fill='none' stroke='url(%23rim)' stroke-width='2'%0A        vector-effect='non-scaling-stroke' clip-path='url(%23tile)'/%3E%3C/svg%3E">
 <link rel="icon" href="../favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
@@ -231,7 +231,7 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 }
 .doc ol > li > * + * { margin-top: 10px; }
 .doc b { color: var(--text); font-weight: 650; }
-.doc code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
+.doc code, .changelog-page main code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
 .doc samp {
   display: block; padding: 12px 16px; border-left: 2px solid rgba(255, 255, 255, 0.4); border-radius: 0 8px 8px 0;
   background: var(--well); font-family: var(--mono); font-size: 16px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere;
@@ -267,8 +267,8 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./">
-      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-54" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-54"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-54)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-54)" stroke-width="2"
-        vector-effect="non-scaling-stroke" clip-path="url(#tile-54)"/></svg></span>
+      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-56" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-56"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-56)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-56)" stroke-width="2"
+        vector-effect="non-scaling-stroke" clip-path="url(#tile-56)"/></svg></span>
       <span class="name">Video Agent Bridge</span>
     </a>
     <nav class="links" aria-label="页面导航">
@@ -285,8 +285,8 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
     <p class="crumb"><a href="docs.html">全部文档</a></p>
     <article class="doc own" id="after-effects">
       <h1>连接 After Effects</h1>
-      <p class="meta"><span>更新于 <time datetime="2026-12-13">2026 年 12 月 13 日</time></span></p>
-      <p class="summary">After Effects 是可选的，默认不连。你需要 After Effects（Beta）27.1，再在安装窗口里打开一个开关。</p>
+      <p class="meta"><span>更新于 <time datetime="2026-12-30">2026 年 12 月 30 日</time></span></p>
+      <p class="summary">After Effects 是可选的，默认不连。你需要 After Effects（Beta）27.1 或更新版本，再在安装窗口里打开一个开关。</p>
       <h3 id="ae-need">需要它吗？</h3>
       <ol>
         <li><p><b>只在 Premiere 里剪，就不需要。</b>没装 After Effects，桥在 Premiere 里的功能一样不少。</p></li>
@@ -313,19 +313,19 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
       </ol>
       <h3 id="ae-can">AI 助手能在里面做什么</h3>
       <ol>
-        <li><p>新建和修改合成、图层、文字、形状和蒙版、关键帧、表达式、效果，还会存一帧画面检查自己的活。</p></li>
-        <li><p>设置渲染队列，并渲染。</p></li>
+        <li><p>新建和修改合成、图层、文字、形状和蒙版、关键帧、表达式、效果，还会存一帧画面检查自己的活。0.9.1 起还能给可变字体的粗细做动画，也能让蒙版只有一边变软。</p></li>
+        <li><p>设置渲染队列，并渲染。0.9.1 起还能把渲染好的画面直接放上 Premiere 时间线，透明部分也保留。</p></li>
         <li><p>一次请求在 编辑 › 撤销 里只占一步。做出来的都是普通的图层、效果和关键帧，你可以接着手动改。</p></li>
-        <li><p><b>这些事它会先问你：</b>保存项目，开始、暂停或停止渲染，清理缓存，写表达式，以及影响整个项目的改动（项目设置、替换字体、清理没用到的素材）。</p></li>
+        <li><p><b>这些事它会先问你：</b>保存项目，打开别的项目或新建项目（0.9.1 起；当前项目还有没保存的改动时，它会拒绝），开始、暂停或停止渲染，清理缓存，写表达式，以及影响整个项目的改动（项目设置、替换字体、清理没用到的素材）。只有一个例外：你让它把 After Effects 的合成放上 Premiere 时间线时，它会直接渲染这个合成，不再另外问你。</p></li>
       </ol>
       <h3 id="ae-cannot">现在还做不到的</h3>
       <ol>
-        <li><p><b>播放预览。</b>测试时用这种方式开始、停止播放，会让 After Effects 崩溃，所以没做。要预览请自己按空格。</p></li>
+        <li><p><b>播放预览。</b>测试时用这种方式开始、停止播放，会让 After Effects 27.1 崩溃，所以没做。要预览请自己按空格。</p></li>
         <li><p><b>导出动态图形模板（.mogrt）。</b>AI 助手可以准备好，导出要你自己点。</p></li>
-        <li><p><b>打开、新建或关闭项目。</b>请先自己打开项目。</p></li>
+        <li><p><b>单独关闭项目。</b>要关请自己关。</p></li>
       </ol>
       <div class="notes">
-        <p>After Effects 支持是 0.9 新加的，只在一个 Beta 版本（27.1，build 71）上测过。先在项目副本上试。</p>
+        <p>After Effects 支持是 0.9 新加的，在两个 Beta 版本（27.1 build 71 和 27.2 build 14）上测过。先在项目副本上试。</p>
       </div>
     </article>
     <nav class="others" aria-label="文章">

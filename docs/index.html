@@ -17,7 +17,7 @@
 <meta property="og:description" content="Your AI, inside Premiere and After Effects. Free and open source.">
 <meta property="og:url" content="https://zeussheen.github.io/video-agent-bridge/">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.0">
+<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -49,10 +49,10 @@
   "inLanguage": "en",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows",
-  "softwareVersion": "0.9.0",
+  "softwareVersion": "0.9.1",
   "license": "https://opensource.org/licenses/MIT",
   "url": "https://zeussheen.github.io/video-agent-bridge/",
-  "downloadUrl": "https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip",
+  "downloadUrl": "https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip",
   "codeRepository": "https://github.com/ZeusSheen/video-agent-bridge",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -204,38 +204,6 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
   transition: flex-grow 350ms var(--ease), border-radius 350ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease);
 }
 .cta .btn:active { flex-grow: 1.5; border-radius: 12px; transform: none; }
-
-/* the Christmas wish: one line, one button; the stars are drawn by the script on a canvas over the whole window */
-.wish { text-align: center; margin-top: 130px; }
-.wish p:first-child { font: 400 clamp(32px, 4.6vw, 62px)/1.15 var(--serif); letter-spacing: -0.015em; max-width: 17em; margin: 0 auto; text-wrap: balance; }
-html:lang(zh) .wish p:first-child { line-height: 1.35; font-size: clamp(30px, 4vw, 54px); }
-/* the highlighted word: three plain bands (red, green, yellow) sweep over it from left to right as the page scrolls
-   (--on, 0 to 1); letters on a band are black, the rest stay white. The same letters twice, each clipped at the edge. */
-.xmas { display: inline-grid; white-space: nowrap; margin: 0 0.1em; }
-.xmas > * { grid-area: 1 / 1; font: inherit; }
-.xmas b { clip-path: inset(-0.2em -0.1em -0.3em calc(var(--on, 0) * 100%)); }
-.xmas i { color: #000; clip-path: inset(0 calc(104% - var(--on, 0) * 108%) 0 -0.1em); }
-.xmas u { text-decoration: none; color: transparent; filter: blur(0.14em); opacity: 0.62; user-select: none; }  /* the same bands, blurred: a little light round them, as far as they have come */
-.xmas u em { display: block; font: inherit; clip-path: inset(0 calc(104% - var(--on, 0) * 108%) 0 -0.1em); }
-.xmas s::before { content: attr(data-w); }  /* the copies are drawn, not written: the word stands in the text once */
-.xmas s {
-  text-decoration: none; margin: 0 -0.09em; padding: 0 0.09em;
-  background: linear-gradient(90deg, #ff3b41 33.333%, #2fd35b 33.333% 66.667%, #ffd21f 66.667%) 0 58% / 100% 1.04em no-repeat;  /* three bands of the same length */
-}
-.wish .btn { margin-top: 44px; min-height: 64px; padding: 8px 36px; font-size: 19px; border-radius: 18px; position: relative; overflow: visible; }
-/* its button: fir green with a gold edge and a gold star, which fills when the word is complete */
-.wish .btn.fir { border: 1px solid transparent; color: #fff; background: linear-gradient(#0b3d26, #0b3d26) padding-box, linear-gradient(calc(95deg + var(--glint, 0.4) * 150deg), #ffe9a8, #c9962f 35%, #7c5a17 65%, #f3cf74) border-box; }
-/* a faint reflection that slides over it as the page scrolls (--glint, 0 to 1, set by the script): still when the page is still */
-.wish .btn.fir::before {
-  content: ""; position: absolute; inset: 0; border-radius: 17px; pointer-events: none;
-  background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.04) 43%, rgba(255, 255, 255, 0.13) 49%, rgba(255, 246, 214, 0.13) 52%, rgba(255, 255, 255, 0.03) 57%, transparent 62%) no-repeat;
-  background-size: 260% 100%; background-position: calc(118% - var(--glint, 0.4) * 136%) 0;
-}
-.fir .tip { width: 25px; height: 25px; flex: none; fill: none; stroke: #ffcf4a; stroke-width: 1.6; stroke-linejoin: round; transition: fill 300ms linear, transform 500ms var(--ease); }
-.lit .fir .tip { fill: #ffcf4a; transform: rotate(72deg); }
-@media (hover: hover) { .wish .btn.fir:hover { background: linear-gradient(#0f5233, #0f5233) padding-box, linear-gradient(calc(95deg + var(--glint, 0.4) * 150deg), #fff3cf, #e5b64d 35%, #a87d27 65%, #ffe08f) border-box; } .fir:hover .tip { transform: rotate(144deg); } }
-
-.star-sky { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; pointer-events: none; }
 
 /* first screen */
 :root {
@@ -553,8 +521,8 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./">
-      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-18" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-18"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-18)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-18)" stroke-width="2"
-        vector-effect="non-scaling-stroke" clip-path="url(#tile-18)"/></svg></span>
+      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-19" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-19"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-19)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-19)" stroke-width="2"
+        vector-effect="non-scaling-stroke" clip-path="url(#tile-19)"/></svg></span>
       <span class="name">Video Agent Bridge</span>
     </a>
     <nav class="links" aria-label="Page">
@@ -574,7 +542,7 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
       <div>
         <p>Tell Claude Code or Codex what you want. It works in the project you already have open, and leaves the fine-tuning to you.</p>
         <div class="hero-cta">
-          <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip">Download it free</a>
+          <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip">Download it free</a>
           <a class="btn" href="#ai-install">Let your AI install it</a>
         </div>
       </div>
@@ -615,7 +583,7 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
         <button type="button" aria-pressed="false" data-from="cx" data-to="pr" data-fx="on-lay" data-q="Put the city shots over the part about rent." data-w="In Premiere" data-d="It finds the words, then lays the clips over them, sized to fill the frame.">Add the city shots</button>
         <button type="button" aria-pressed="false" data-from="cc" data-to="ae" data-fx="on-key" data-q="Slide the title in, then fade it out." data-w="In After Effects" data-d="It sets real keyframes on a real text layer, so you can fine-tune every one.">Animate the title</button>
       </div>
-      <p class="facts">Free and open source &middot; Windows &middot; Premiere 26.3 or newer &middot; After&nbsp;Effects (Beta) 27.1 &middot; <a href="#need">What you need</a></p>
+      <p class="facts">Free and open source &middot; Windows &middot; Premiere 26.3 or newer &middot; After&nbsp;Effects (Beta) 27.1 or newer &middot; <a href="#need">What you need</a></p>
     </div>
 <script>
 /* Plays the join once (the tracks come in, the clips lock together inside the icon, the playhead drops and pins them),
@@ -682,83 +650,87 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
 
     <!-- The flow (flow/flow.js): one cloud of points walks the pipeline, Premiere to After Effects and back, one
          shape per step. Reduced motion or no WebGL: the icon and the seven steps as a plain list. -->
-    <section id="flow" aria-label="How it works, Premiere to After Effects and back"><div class="stage"><canvas aria-hidden="true"></canvas><div class="bar" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div class="steps"><div class="step"><span class="n">01 / 07</span><h3>Cut in Premiere.</h3><p>By what was said: retakes out, pauses tightened, B-roll and graphics placed, levels set. Then it listens back to every cut.</p></div><div class="step"><span class="n">02 / 07</span><h3>Animate in After Effects.</h3><p>Text, shapes, masks, cameras, null rigs and precomps, built as live layers you can still change.</p></div><div class="step"><span class="n">03 / 07</span><h3>Keyframes on anything.</h3><p>Position, scale, rotation, opacity and every effect setting, eased in and out, or driven by an expression. In both apps.</p></div><div class="step"><span class="n">04 / 07</span><h3>Effects, transitions, colour.</h3><p>Adds, sets, keyframes and removes effects; puts transitions on cuts; applies your own presets; grades with Lumetri.</p></div><div class="step"><span class="n">05 / 07</span><h3>Back into Premiere.</h3><p>After Effects renders the shot; Premiere imports it and swaps it in. The clip keeps its effects and keyframes.</p></div><div class="step"><span class="n">06 / 07</span><h3>Out the door.</h3><p>Renders with your export presets, or hands AAF and XML to the next person, and checks the file it wrote.</p></div><div class="step"><span class="n">07 / 07</span><h3>One pipeline, automated.</h3><p>Premiere to After Effects and back, in the projects you have open. Every step can be undone; the final say is yours.</p></div></div></div></section>
-
-    <section class="wish" id="wish">
-      <p>All I want for <span class="xmas"><u aria-hidden="true"><em><s data-w="Christmas"></s></em></u><b>Christmas</b><i aria-hidden="true"><s data-w="Christmas"></s></i></span> is 10k&nbsp;stars for this project.</p>
-      <p><a class="btn fir gh-star" href="https://github.com/ZeusSheen/video-agent-bridge" target="_blank" rel="noopener"><svg class="tip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.95 6.3 6.9.85-5.1 4.72 1.36 6.83L12 17.3l-6.11 3.4 1.36-6.83-5.1-4.72 6.9-.85z"/></svg>Give it a star on GitHub</a></p>
-    </section>
+    <section id="flow" aria-label="How it works, Premiere to After Effects and back"><div class="stage"><canvas aria-hidden="true"></canvas><div class="bar" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div class="steps"><div class="step"><span class="n">01 / 07</span><h3>Cut in Premiere.</h3><p>By what was said: retakes out, pauses tightened, two cameras lined up by sound, B-roll and graphics placed, levels set. Then it listens back to every cut.</p></div><div class="step"><span class="n">02 / 07</span><h3>Animate in After Effects.</h3><p>Text, shapes, masks, cameras, null rigs and precomps, built as live layers you can still change.</p></div><div class="step"><span class="n">03 / 07</span><h3>Keyframes on anything.</h3><p>Position, scale, rotation, opacity and effect settings, in both apps, with easing. Two things only After Effects can do: ease a position move, and drive a setting with an expression.</p></div><div class="step"><span class="n">04 / 07</span><h3>Effects, transitions, colour.</h3><p>Adds, sets, keyframes and removes effects; puts transitions on cuts; grades with Lumetri. Blurs a face and follows it; steadies a shaky Sony shot.</p></div><div class="step"><span class="n">05 / 07</span><h3>Back into Premiere.</h3><p>After Effects renders the shot; Premiere imports it and swaps it in. The clip keeps its effects and keyframes.</p></div><div class="step"><span class="n">06 / 07</span><h3>Out the door.</h3><p>Renders with your export presets, sets the loudness, takes your project details out, adds a small copy for your phone, then checks the file. AAF and XML too.</p></div><div class="step"><span class="n">07 / 07</span><h3>One pipeline, automated.</h3><p>Premiere to After Effects and back, in the projects you have open. Almost every step can be undone, and it asks before steps such as closing a project or deleting a sequence; the final say is yours.</p></div></div></div></section>
 
     <section id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it can do</h2>
-      <p class="sub">Seven example chats. Swipe or scroll inside the phone for the next one.</p>
+      <p class="sub">Eight example chats. Swipe or scroll inside the phone for the next one.</p>
       <div class="feed-wrap">
         <div class="phone">
           <div class="phone-screen">
-            <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="feed" tabindex="0" role="region" aria-label="Example chats: swipe or scroll for the next one">
-              <article class="short" aria-label="1 of 7">
+              <article class="short" aria-label="1 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path stroke-dasharray="66" d="M20 5v14c0 0.55 -0.45 1 -1 1h-14c-0.55 0 -1 -0.45 -1 -1v-14c0 -0.55 0.45 -1 1 -1h14c0.55 0 1 0.45 1 1Z"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="66;0"/></path><g stroke-dasharray="10" stroke-dashoffset="10"><path d="M8 8h8"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.7s" dur="0.2s" to="0"/></path><path d="M8 12h8"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.9s" dur="0.2s" to="0"/></path></g><path stroke-dasharray="8" stroke-dashoffset="8" d="M8 16h5"><animate fill="freeze" attributeName="stroke-dashoffset" begin="1.1s" dur="0.2s" to="0"/></path></g></svg></span>Cuts by what people say</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Cut this interview to 60 seconds. Keep the best takes.</p>
                   <p class="msg ai"><span class="who">AI helper</span>I read 214 sentences and kept 9. I dropped 3 retakes and 2 &ldquo;um&rdquo;s, then placed 6 cuts. It runs 58 seconds.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">1 / 7</span>
+                <span class="short-n">1 / 8</span>
               </article>
-              <article class="short" aria-label="2 of 7">
+              <article class="short" aria-label="2 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="70" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17h-10v-14h20v14Z"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="70;0"/></path><path fill="currentColor" d="M10 16h4v0h-4Z"><animate fill="freeze" attributeName="d" begin="0.6s" dur="0.2s" to="M10 16h4v6h-4Z"/></path><path fill="none" stroke="currentColor" stroke-dasharray="6" stroke-dashoffset="6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21h3M12 21h-3"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.8s" dur="0.4s" to="0"/></path></svg></span>Animates in After Effects</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Slide the title in, then fade it out.</p>
                   <p class="msg ai"><span class="who">AI helper</span>Done: two keyframes for the slide, two for the fade. It is still a live text layer, so retype it or move any keyframe.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">2 / 7</span>
+                <span class="short-n">2 / 8</span>
               </article>
-              <article class="short" aria-label="3 of 7">
+              <article class="short" aria-label="3 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-dasharray="66" stroke-width="2" d="M3 14v-9h18v14h-18v-5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="66;0"/></path><path stroke-dasharray="26" stroke-dashoffset="26" d="M3 16l4 -3l3 2l6 -5l5 4"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.6s" dur="0.4s" to="0"/></path></g><circle cx="7.5" cy="9.5" r="1.5" fill="currentColor" opacity="0"><animate fill="freeze" attributeName="opacity" begin="1s" dur="0.2s" to="1"/></circle></svg></span>Adds B-roll and graphics</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Put the city shots over the part about rent, and the chart at 0:42.</p>
                   <p class="msg ai"><span class="who">AI helper</span>Done: 4 city shots and the chart, each filled to the frame. Nothing under them got covered.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">3 / 7</span>
+                <span class="short-n">3 / 8</span>
               </article>
-              <article class="short" aria-label="4 of 7">
+              <article class="short" aria-label="4 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="34" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 10h3.5l3.5 -3.5v10.5l-3.5 -3.5h-3.5Z"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.4s" values="34;0"/></path><g fill="currentColor"><path d="M14 12c0 0 0 0 0 0c0 0 0 0 0 0Z"><animate fill="freeze" attributeName="d" begin="0.4s" dur="0.2s" to="M14 16c1.5 -0.71 2.5 -2.24 2.5 -4c0 -1.77 -1 -3.26 -2.5 -4Z"/></path><path d="M14 12c0 0 0 0 0 0c0 0 0 0 0 0v0c0 0 0 0 0 0c0 0 0 0 0 0Z"><animate fill="freeze" attributeName="d" begin="0.4s" dur="0.4s" to="M14 3.23c4 0.91 7 4.49 7 8.77c0 4.28 -3 7.86 -7 8.77v-2.07c2.89 -0.86 5 -3.53 5 -6.7c0 -3.17 -2.11 -5.85 -5 -6.71Z"/></path></g></svg></span>Checks every cut by ear</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Do the cuts sound right?</p>
                   <p class="msg ai"><span class="who">AI helper</span>I listened to all 12. One cut clipped the word &ldquo;because&rdquo;, so I gave it a little more room. The other 11 are clean.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">4 / 7</span>
+                <span class="short-n">4 / 8</span>
               </article>
-              <article class="short" aria-label="5 of 7">
+              <article class="short" aria-label="5 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="48" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.25 14c0.89 3.45 4.02 6 7.75 6c4.42 0 8 -3.58 8 -8c0 -4.42 -3.58 -8 -8 -8c-2.39 0 -4.53 1.05 -6 2.71l-2 2.29"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="48;0"/></path><g fill="currentColor"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M5.63 7.38l-2.13 -2.13l0 4.25l4.25 0Z" opacity="0"><set fill="freeze" attributeName="opacity" begin="0.6s" to="1"/><animate fill="freeze" attributeName="d" begin="0.6s" dur="0.2s" values="M4 9l0 0l0 0l0 0Z;M5.63 7.38l-2.13 -2.13l0 4.25l4.25 0Z"/></path><circle cx="12" cy="12"><animate fill="freeze" attributeName="r" begin="0.8s" dur="0.2s" to="2"/></circle></g></svg></span>Keeps your work</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Swap in the Chinese titles.</p>
                   <p class="msg ai"><span class="who">AI helper</span>Swapped 11 clips. Your fades, sizes and effects came along. I checked each one.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">5 / 7</span>
+                <span class="short-n">5 / 8</span>
               </article>
-              <article class="short" aria-label="6 of 7">
+              <article class="short" aria-label="6 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-dasharray="24"><path d="M11.5 5c0 -0.83 0.67 -1.5 1.5 -1.5h6c0.83 0 1.5 0.67 1.5 1.5c0 0.83 -0.67 1.5 -1.5 1.5h-6c-0.83 0 -1.5 -0.67 -1.5 -1.5Z"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.3s" values="24;0"/></path><path stroke-dashoffset="24" d="M11.5 12c0 -0.83 0.67 -1.5 1.5 -1.5h6c0.83 0 1.5 0.67 1.5 1.5c0 0.83 -0.67 1.5 -1.5 1.5h-6c-0.83 0 -1.5 -0.67 -1.5 -1.5Z"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.4s" dur="0.3s" to="0"/></path><path stroke-dashoffset="24" d="M11.5 19c0 -0.83 0.67 -1.5 1.5 -1.5h6c0.83 0 1.5 0.67 1.5 1.5c0 0.83 -0.67 1.5 -1.5 1.5h-6c-0.83 0 -1.5 -0.67 -1.5 -1.5Z"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.8s" dur="0.3s" to="0"/></path></g><g stroke-dasharray="12" stroke-dashoffset="12" stroke-width="2"><path d="M3 5l2 2l4 -4"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.2s" dur="0.2s" to="0"/></path><path d="M3 12l2 2l4 -4"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.6s" dur="0.2s" to="0"/></path><path d="M3 19l2 2l4 -4"><animate fill="freeze" attributeName="stroke-dashoffset" begin="1s" dur="0.2s" to="0"/></path></g></g></svg></span>Plans before it edits</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>What will you change?</p>
-                  <p class="msg ai"><span class="who">AI helper</span>6 cuts, 2 clips moved, 1 marker. Say go and I&rsquo;ll do it. You can undo any of it with Ctrl+Z.</p>
+                  <p class="msg ai"><span class="who">AI helper</span>6 cuts, 2 clips moved, 1 marker. Say go and I&rsquo;ll do it. You can undo all of it with Ctrl+Z.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">6 / 7</span>
+                <span class="short-n">6 / 8</span>
               </article>
-              <article class="short" aria-label="7 of 7">
+              <article class="short" aria-label="7 of 8">
+                <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span>Does the whole job</h3>
+                <div class="chat">
+                  <p class="msg me"><span class="who">You</span>Blur the number plate, then make the file I can send to my client.</p>
+                  <p class="msg ai"><span class="who">AI helper</span>Done. The blur follows the plate to the end of the shot. The file is at the right loudness, your project details are out of it, and there is a small copy for your phone.</p>
+                  <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
+                </div>
+                <span class="short-n">7 / 8</span>
+              </article>
+              <article class="short" aria-label="8 of 8">
                 <h3 class="short-title"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="60" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l-8 3.5v6.5c0 3.5 3.5 8 8 10c4.5 -1 8 -6.5 8 -10v-6.5l-8 -3.5Z"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="60;0"/></path></svg></span>Your files stay with you</h3>
                 <div class="chat">
                   <p class="msg me"><span class="who">You</span>Do my videos get uploaded?</p>
                   <p class="msg ai"><span class="who">AI helper</span>No. Your video files stay on your PC. I only see the words people said and a few still frames.</p>
                   <p class="typing" aria-hidden="true"><i></i><i></i><i></i></p>
                 </div>
-                <span class="short-n">7 / 7</span>
+                <span class="short-n">8 / 8</span>
               </article>
             </div>
             <p class="swipe" aria-hidden="true"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16l-7 -7M12 16l7 -7"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.4s" values="12;0"/></path></svg></span>Next</p>
@@ -771,7 +743,8 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
           <li><button type="button" data-i="3" aria-current="false"><span class="n">4</span>Checks every cut by ear</button></li>
           <li><button type="button" data-i="4" aria-current="false"><span class="n">5</span>Keeps your work</button></li>
           <li><button type="button" data-i="5" aria-current="false"><span class="n">6</span>Plans before it edits</button></li>
-          <li><button type="button" data-i="6" aria-current="false"><span class="n">7</span>Your files stay with you</button></li>
+          <li><button type="button" data-i="6" aria-current="false"><span class="n">7</span>Does the whole job</button></li>
+          <li><button type="button" data-i="7" aria-current="false"><span class="n">8</span>Your files stay with you</button></li>
         </ol>
       </div>
     </section>
@@ -804,14 +777,14 @@ html:lang(zh) .say h1 { font-size: clamp(36px, 4.6vw, 66px); line-height: 1.2; }
 I am a video editor, not a programmer. Explain each step in plain words, and ask me before you install or change anything.
 
 1. Check that this is Windows and that Python 3.10 or newer is installed. If Python is missing, tell me how to get it from python.org and wait for me.
-2. Download version 0.9.0: https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip
-   Its SHA-256 is in https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip.sha256 . Check that the download matches it, so we know the file arrived whole. If it does not match, stop and tell me.
+2. Download version 0.9.1: https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip
+   Its SHA-256 is in https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip.sha256 . Check that the download matches it, so we know the file arrived whole. If it does not match, stop and tell me.
 3. Ask me where to put it (suggest a folder named "Video Agent Bridge" in my Documents) and extract the zip there. Inside is a folder named ppro-agent-bridge: run every command below in that folder.
 4. Run: python -m ppro_bridge.doctor
    It only reports. Tell me in plain words what is ready and what is missing.
 5. With my OK, run: python -m ppro_bridge.doctor --install-deps --shortcut
    It installs the Python packages the bridge needs and puts a "Video Agent Bridge" shortcut on my desktop.
-6. Two things only I can do, so walk me through them one at a time: installing Adobe's free UXP Developer Tool from the Creative Cloud app, and turning on developer mode (the report from step 4 says where).
+6. Two things only I can do, so walk me through them one at a time: installing Adobe's free UXP Developer Tool from the Creative Cloud app, and turning on developer mode in two places. First in UXP Developer Tool: click Enable Developer Mode (Windows asks for administrator rights). Then in Premiere: Edit > Preferences > Plugins, tick Enable developer mode, and restart Premiere. The report from step 4 cannot see the Premiere setting, so ask me whether I did it.
 7. Ask me to double-click the "Video Agent Bridge" shortcut and to open Premiere with a project. Then read SKILL.md in the folder and run: python -m ppro_bridge ping
    Tell me whether the bridge is connected. If it is not, read the reply and help me fix it.
 8. If After Effects (Beta) 27.1 or newer is installed, ask me whether I want to use it too. If I do, run: python -m ppro_bridge.doctor --after-effects on
@@ -828,8 +801,8 @@ One more thing. This tool is free and its author shares it for nothing. When eve
         <li><span class="num">2</span><div><h3>Run the setup</h3><p>In the extracted folder, double-click <b>1 Install Video Agent Bridge</b>. A window checks your computer, helps you fix anything that is missing, and puts a <b>Video Agent Bridge</b> shortcut on your desktop. Using After Effects? <a href="after-effects.html">Switch it on</a> in the same window.</p></div></li>
         <li><span class="num">3</span><div><h3>Start and edit</h3><p>Double-click the <b>Video Agent Bridge</b> shortcut, then open Premiere and its Video Agent Bridge panel (<b>Window &rarr; UXP Plugins &rarr; Video Agent Bridge</b>). The panel tells you what to say to your AI helper.</p></div></li>
       </ol>
-      <p class="after"><a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download the zip (1.9 MB)</a></p>
-      <p class="after-note">Version 0.9.0. <a href="changelog.html">What&rsquo;s new in each version</a>, in plain words. Want an older version? <a href="https://github.com/ZeusSheen/video-agent-bridge/releases">See all versions</a>.</p>
+      <p class="after"><a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download the zip (2.2 MB)</a></p>
+      <p class="after-note">Version 0.9.1. <a href="changelog.html">What&rsquo;s new in each version</a>, in plain words. Want an older version? <a href="https://github.com/ZeusSheen/video-agent-bridge/releases">See all versions</a>.</p>
       <figure class="shot">
         <img src="img/panel-first-run-en.png" width="542" height="759" alt="The Video Agent Bridge panel in Premiere, connected: the bridge icon in full colour and &ldquo;Connected to broker&rdquo; at the top, then the two first-run steps: open Claude Code or Codex in a folder for this job, and copy the ready-made first message from the box into its chat." loading="lazy" decoding="async">
         <figcaption>The panel in Premiere, connected, with the two steps it shows the first time.</figcaption>
@@ -840,11 +813,11 @@ One more thing. This tool is free and its author shares it for nothing. When eve
       <h2 id="need-h">What you need</h2>
       <ul class="need">
         <li><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span><span><b>A Windows PC.</b> <span class="m">Tested on Windows 11. Mac is not supported yet.</span></span></li>
-        <li><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span><span><b>Adobe Premiere Pro (now called Premiere) 26.3 or newer.</b> <span class="m">The Beta works too. For After Effects, you need After Effects (Beta) 27.1: the normal version can&rsquo;t connect yet.</span></span></li>
+        <li><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span><span><b>Adobe Premiere Pro (now called Premiere) 26.3 or newer.</b> <span class="m">The Beta works too. For After Effects, you need After Effects (Beta) 27.1 or newer: the normal version can&rsquo;t connect yet.</span></span></li>
         <li><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span><span><b>An AI helper.</b> <span class="m">Claude Code or Codex.</span></span></li>
         <li><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-dasharray="26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l6 6l10 -10"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="26;0"/></path></svg></span><span><b>Two free tools.</b> <span class="m">Python 3.10 or newer, and Adobe&rsquo;s UXP Developer Tool. The setup window shows you how to get them.</span></span></li>
       </ul>
-      <p class="need-more">The setup window also helps you turn on developer mode, once in UXP Developer Tool and once in Premiere (<b>Settings &rarr; Plugins</b>). Optional: FFmpeg, for scaling clips and the listening check, and faster-whisper, for transcribing on your PC. Step by step: <a href="install.html">how to install</a>.</p>
+      <p class="need-more">The setup window also helps you turn on developer mode, once in UXP Developer Tool and once in Premiere (<b>Edit &rarr; Preferences &rarr; Plugins &rarr; Enable developer mode</b>). Optional: FFmpeg, for scaling clips, the listening check and the finished file you hand over, and faster-whisper, for transcribing on your PC. Blur tracking, syncing by sound and steadying a shot need FFmpeg and a small extra each: your helper tells you which. Step by step: <a href="install.html">how to install</a>.</p>
     </section>
 
     <section id="faq" aria-labelledby="faq-h">
@@ -852,10 +825,10 @@ One more thing. This tool is free and its author shares it for nothing. When eve
       <div class="faq">
         <details><summary>Is it free?<span class="plus" aria-hidden="true">+</span></summary><p>Yes. It is open source under the MIT license. You can use it, change it and share it.</p></details>
         <details><summary>Is it made by Adobe?<span class="plus" aria-hidden="true">+</span></summary><p>No. It is an independent project. It uses Adobe&rsquo;s official way of adding plugins to Premiere and After Effects.</p></details>
-        <details><summary>Do I need After Effects?<span class="plus" aria-hidden="true">+</span></summary><p>No. Everything in Premiere works without it. After Effects is an extra: it needs After Effects (Beta) 27.1, and <a href="after-effects.html">one switch in the setup window</a>.</p></details>
-        <details><summary>Will it mess up my project?<span class="plus" aria-hidden="true">+</span></summary><p>It checks before it changes anything, and almost every change is one Ctrl+Z. The few steps that can&rsquo;t be undone, <a href="docs.html#asks-first">it asks you about first</a>. Still, try it on a copy of your project first.</p></details>
+        <details><summary>Do I need After Effects?<span class="plus" aria-hidden="true">+</span></summary><p>No. Everything in Premiere works without it. After Effects is an extra: it needs After Effects (Beta) 27.1 or newer, and <a href="after-effects.html">one switch in the setup window</a>.</p></details>
+        <details><summary>Will it mess up my project?<span class="plus" aria-hidden="true">+</span></summary><p>It checks before it changes anything, and you can take almost every change back with Ctrl+Z, sometimes with several presses. It <a href="docs.html#asks-first">asks you first</a> before steps such as closing a project or deleting a sequence. Still, try it on a copy of your project first.</p></details>
         <details><summary>How does the AI know what to cut?<span class="plus" aria-hidden="true">+</span></summary><p>It looks at three things: the words people said, how your timeline is laid out, and how the edit really sounds and looks. It listens to the audio and checks a few still frames.</p></details>
-        <details><summary>Will it stop working when Premiere updates?<span class="plus" aria-hidden="true">+</span></summary><p>It is built on UXP, Adobe&rsquo;s current way of adding plugins to Premiere, not on the older CEP system that Adobe plans to retire. When a new Premiere version changes something, the setup window and the bridge tell you.</p></details>
+        <details><summary>Will it stop working when Premiere updates?<span class="plus" aria-hidden="true">+</span></summary><p>It is built on UXP, Adobe&rsquo;s current way of adding plugins to Premiere, not on the older CEP system, which Adobe switches off by default in Premiere from December 2028. If a new Premiere version breaks something the bridge knows about, the panel in Premiere and your AI helper tell you.</p></details>
         <details><summary>Does it work on a Mac?<span class="plus" aria-hidden="true">+</span></summary><p>Not yet. Right now it only works on Windows.</p></details>
         <details><summary>Which AI helpers can use it?<span class="plus" aria-hidden="true">+</span></summary><p>Claude Code and Codex. Other AI apps can use it too if they can run commands on your PC, or if they <a href="mcp-server.html">connect through MCP</a>.</p></details>
         <details><summary>The panel says it is not connected. What now?<span class="plus" aria-hidden="true">+</span></summary><p>Most of the time the bridge window is closed: click <b>Start bridge</b> in the panel, or double-click the <b>Video Agent Bridge</b> shortcut. If that does not help, go through <a href="docs.html#not-connected">the checks in the docs</a>, in order.</p></details>
@@ -864,10 +837,10 @@ One more thing. This tool is free and its author shares it for nothing. When eve
 
     <section class="final" aria-labelledby="final-h">
       <h2 id="final-h">Ready? Download it and start editing.</h2>
-      <p class="sub">Free for good. Version 0.9.0 for Windows, one 1.9 MB zip file.</p>
+      <p class="sub">Free for good. Version 0.9.1 for Windows, one 2.2 MB zip file.</p>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download it free</a>
-        <a class="btn gh-star" href="https://github.com/ZeusSheen/video-agent-bridge" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path stroke-dasharray="32" d="M12 4c1.67 0 2.61 0.4 3 0.5c0.53 -0.43 1.94 -1.5 3.5 -1.5c0.34 1 0.29 2.22 0 3c0.75 1 1 2 1 3.5c0 2.19 -0.48 3.58 -1.5 4.5c-1.02 0.92 -2.11 1.37 -3.5 1.5c0.65 0.54 0.5 1.87 0.5 2.5c0 0.73 0 3 0 3M12 4c-1.67 0 -2.61 0.4 -3 0.5c-0.53 -0.43 -1.94 -1.5 -3.5 -1.5c-0.34 1 -0.29 2.22 0 3c-0.75 1 -1 2 -1 3.5c0 2.19 0.48 3.58 1.5 4.5c1.02 0.92 2.11 1.37 3.5 1.5c-0.65 0.54 -0.5 1.87 -0.5 2.5c0 0.73 0 3 0 3"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="32;0"/></path><path stroke-dasharray="10" stroke-dashoffset="10" d="M9 19c-1.41 0 -2.84 -0.56 -3.69 -1.19c-0.84 -0.63 -1.09 -1.66 -2.31 -2.31"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.7s" dur="0.2s" to="0"/></path></g></svg></span>Give it a star on GitHub</a>
+        <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download it free</a>
+        <a class="btn" href="https://github.com/ZeusSheen/video-agent-bridge" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path stroke-dasharray="32" d="M12 4c1.67 0 2.61 0.4 3 0.5c0.53 -0.43 1.94 -1.5 3.5 -1.5c0.34 1 0.29 2.22 0 3c0.75 1 1 2 1 3.5c0 2.19 -0.48 3.58 -1.5 4.5c-1.02 0.92 -2.11 1.37 -3.5 1.5c0.65 0.54 0.5 1.87 0.5 2.5c0 0.73 0 3 0 3M12 4c-1.67 0 -2.61 0.4 -3 0.5c-0.53 -0.43 -1.94 -1.5 -3.5 -1.5c-0.34 1 -0.29 2.22 0 3c-0.75 1 -1 2 -1 3.5c0 2.19 0.48 3.58 1.5 4.5c1.02 0.92 2.11 1.37 3.5 1.5c-0.65 0.54 -0.5 1.87 -0.5 2.5c0 0.73 0 3 0 3"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="32;0"/></path><path stroke-dasharray="10" stroke-dashoffset="10" d="M9 19c-1.41 0 -2.84 -0.56 -3.69 -1.19c-0.84 -0.63 -1.09 -1.66 -2.31 -2.31"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.7s" dur="0.2s" to="0"/></path></g></svg></span>Give it a star on GitHub</a>
       </div>
       <p class="after-note">Are you using it? Good or bad, <a href="https://github.com/ZeusSheen/video-agent-bridge/issues/new?template=feedback.yml" target="_blank" rel="noopener">tell me how it goes</a>: three short questions, and a free GitHub account.</p>
     </section>
@@ -918,7 +891,7 @@ One more thing. This tool is free and its author shares it for nothing. When eve
               <p class="end-line">So I built my own piece of string.</p>
               <p class="end-sub">It hands the repetitive part of editing to AI: flubbed takes, long pauses, B-roll in the right spot. You keep the decisions.</p>
               <div class="end-actions">
-                <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.0/ppro-agent-bridge-v0.9.0.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download it free</a>
+                <a class="btn primary" href="https://github.com/ZeusSheen/video-agent-bridge/releases/download/v0.9.1/ppro-agent-bridge-v0.9.1.zip"><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="20" d="M12 4h2v6h2.5l-4.5 4.5M12 4h-2v6h-2.5l4.5 4.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.5s" values="20;0"/><animate fill="freeze" attributeName="fill-opacity" begin="0.7s" dur="0.4s" to="1"/></path><path fill="none" stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.2s" to="0"/></path></g></svg></span>Download it free</a>
                 <button type="button" class="btn" data-story-close>Continue to the page</button>
               </div>
             </div>
@@ -967,95 +940,6 @@ One more thing. This tool is free and its author shares it for nothing. When eve
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) document.querySelectorAll('.ic svg').forEach(function (s) { try { s.pauseAnimations(); s.setCurrentTime(5); } catch (e) {} });
-})();
-
-/* Stars in the colours of a Christmas tree, thrown from both bottom corners over the whole window: once when the
-   Christmas line scrolls into view, and again for every click on a GitHub star button (GitHub opens in a new tab; the
-   stars wait and are still falling when the visitor comes back). Each star is aimed at a point of its own, so they
-   fill the window evenly; then it tumbles down and out. None of it with reduced motion. */
-(function () {
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var still = document.getElementById('wish');   /* everything lit, nothing moving */
-    if (still) { still.querySelector('.xmas').style.setProperty('--on', 1); still.classList.add('lit', 'still'); }
-    return;
-  }
-  var COLOURS = ['#1f9d55', '#1f9d55', '#0f6b3a', '#5cc98a', '#e0263c', '#e0263c', '#ffc933', '#ffc933', '#fff4d6'];
-  var sky = null, pen = null, stars = [], last = 0, running = false;
-  function rand(min, max) { return min + Math.random() * (max - min); }
-  var shape = new Path2D();
-  for (var k = 0; k < 10; k++) {
-    var r = k % 2 ? 0.45 : 1, a = -Math.PI / 2 + k * Math.PI / 5;
-    shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  shape.closePath();
-  function spray() {
-    var w = innerWidth, h = innerHeight, count = Math.round(Math.min(420, Math.max(190, w * h / 4200)));
-    if (!sky) {
-      sky = document.createElement('canvas'); sky.className = 'star-sky'; sky.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(sky); pen = sky.getContext('2d');
-    }
-    var big = w < 700 ? 17 : 26;
-    for (var i = 0; i < count; i++) {
-      var left = i % 2 === 0, x0 = left ? -20 : w + 20, rise = rand(0.95, 1.45);
-      var topX = rand(0, w), topY = rand(0.02, 0.85) * h, up = h + 30 - topY;
-      stars.push({
-        wait: rand(0, 1.1), t: 0, x0: x0, y0: h + 30, rise: rise, dx: (topX - x0) / rise, up: up,
-        drift: rand(-50, 50), fall: rand(0.42, 0.75) * h, size: big * Math.pow(Math.random(), 1.5) + 6,
-        turn: rand(0, 6.3), spin: rand(-3.5, 3.5), flip: rand(0, 6.3), tumble: rand(2, 6),
-        colour: COLOURS[Math.floor(Math.random() * COLOURS.length)]
-      });
-    }
-    if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
-  }
-  function frame(now) {
-    var dt = last ? Math.min(0.034, (now - last) / 1000) : 0.016, d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
-    last = now;
-    if (sky.width !== Math.round(w * d) || sky.height !== Math.round(h * d)) { sky.width = Math.round(w * d); sky.height = Math.round(h * d); }
-    pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.clearRect(0, 0, sky.width, sky.height);
-    stars = stars.filter(function (s) {
-      if (s.wait > 0) { s.wait -= dt; return true; }
-      s.t += dt;
-      var x, y, u = s.t / s.rise;
-      if (u < 1) { x = s.x0 + s.dx * s.rise * (1 - (1 - u) * (1 - u)); y = s.y0 - s.up * (1 - (1 - u) * (1 - u)); }
-      else {
-        var f = s.t - s.rise;                       /* at the top it hangs for a moment, then floats down */
-        x = s.x0 + s.dx * s.rise + s.drift * f + Math.sin(f * 2.4 + s.turn) * 14;
-        y = s.y0 - s.up + s.fall * f * f / (f + 0.9);
-      }
-      if (y > h + 40 && u >= 1) return false;
-      var c = Math.cos(s.turn + s.spin * s.t) * s.size * d, n = Math.sin(s.turn + s.spin * s.t) * s.size * d;
-      var flat = 0.35 + 0.65 * Math.abs(Math.cos(s.flip + s.tumble * s.t));
-      pen.setTransform(c * flat, n * flat, -n, c, x * d, y * d);
-      pen.fillStyle = s.colour;
-      pen.fill(shape);
-      return true;
-    });
-    if (stars.length) requestAnimationFrame(frame);
-    else { running = false; sky.remove(); sky = null; }
-  }
-  document.querySelectorAll('.gh-star').forEach(function (b) { b.addEventListener('click', spray); });
-  /* The word follows the scroll; when its last letter is lit the button's lights come on and the stars fly, once. */
-  var wish = document.getElementById('wish'), word = wish && wish.querySelector('.xmas'), button = wish && wish.querySelector('.btn');
-  var on = 0, aim = 0, glint = 0, shine = 0, busy = false, done = false;
-  function step() {
-    on += (aim - on) * 0.16;
-    if (Math.abs(aim - on) < 0.002) on = aim;
-    glint += (shine - glint) * 0.12;
-    if (Math.abs(shine - glint) < 0.001) glint = shine;
-    word.style.setProperty('--on', on.toFixed(4));
-    button.style.setProperty('--glint', glint.toFixed(4));
-    if (on > 0.985 && !done) { done = true; wish.classList.add('lit'); spray(); }
-    if (on !== aim || glint !== shine) requestAnimationFrame(step); else busy = false;
-  }
-  function look() {
-    if (!word || document.documentElement.classList.contains('story-open')) return;
-    var top = word.getBoundingClientRect().top / innerHeight;
-    aim = scrollY < 40 ? 0 : Math.max(0, Math.min(1, (0.86 - top) / 0.36));
-    shine = Math.max(0, Math.min(1, 1.02 - button.getBoundingClientRect().top / innerHeight));
-    if (!busy && (aim !== on || shine !== glint)) { busy = true; requestAnimationFrame(step); }
-  }
-  addEventListener('scroll', look, { passive: true });
 })();
 
 /* The phone feed: one short per screen (scroll snap does the snapping); the bars, the list and the chat follow it.

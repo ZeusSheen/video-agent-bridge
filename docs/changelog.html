@@ -16,7 +16,7 @@
 <meta property="og:description" content="Every version of Video Agent Bridge in plain words: what is new, what got better and what was fixed.">
 <meta property="og:url" content="https://zeussheen.github.io/video-agent-bridge/changelog.html">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.0">
+<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' width='256' height='256'%3E%3Cdefs%3E%3ClinearGradient id='rim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0.55'/%3E%3Cstop offset='0.5' stop-color='%23fff' stop-opacity='0.12'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3CclipPath id='tile'%3E%3Crect width='256' height='256' rx='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='256' height='256' rx='56' fill='%2314143F'/%3E%3Cg clip-path='url(%23tile)'%3E%3Cpath d='M0 96L64 96L64 160L176 160L176 208L0 208Z' fill='%239999FF'/%3E%3Cpath d='M80 96L256 96L256 208L192 208L192 144L80 144Z' fill='%23C2C2FF'/%3E%3C/g%3E%3Cpath d='M96 32H160V64L136 88V224H120V88L96 64Z' fill='%23FF7A1A'/%3E%3Crect width='256' height='256' rx='56' fill='none' stroke='url(%23rim)' stroke-width='2'%0A        vector-effect='non-scaling-stroke' clip-path='url(%23tile)'/%3E%3C/svg%3E">
 <link rel="icon" href="favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
@@ -231,7 +231,7 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 }
 .doc ol > li > * + * { margin-top: 10px; }
 .doc b { color: var(--text); font-weight: 650; }
-.doc code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
+.doc code, .changelog-page main code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
 .doc samp {
   display: block; padding: 12px 16px; border-left: 2px solid rgba(255, 255, 255, 0.4); border-radius: 0 8px 8px 0;
   background: var(--well); font-family: var(--mono); font-size: 16px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere;
@@ -267,8 +267,8 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./">
-      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-20" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-20"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-20)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-20)" stroke-width="2"
-        vector-effect="non-scaling-stroke" clip-path="url(#tile-20)"/></svg></span>
+      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-21" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-21"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-21)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-21)" stroke-width="2"
+        vector-effect="non-scaling-stroke" clip-path="url(#tile-21)"/></svg></span>
       <span class="name">Video Agent Bridge</span>
     </a>
     <nav class="links" aria-label="Page">
@@ -286,7 +286,35 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
       <h1>What&rsquo;s new</h1>
       <p class="lead">Every version in plain words, newest first. The full technical list is in the <a href="https://github.com/ZeusSheen/video-agent-bridge#changelog">README on GitHub</a>.</p>
     </div>
-    <nav aria-label="Versions"><ul class="versions"><li><a href="#v0-9-0">0.9.0</a></li><li><a href="#v0-8-1">0.8.1</a></li><li><a href="#v0-8-0">0.8.0</a></li><li><a href="#v0-7-3">0.7.3</a></li><li><a href="#v0-7-2">0.7.2</a></li><li><a href="#v0-7-1">0.7.1</a></li><li><a href="#v0-7-0">0.7.0</a></li><li><a href="#v0-6-0">0.6.0</a></li><li><a href="#v0-5-1">0.5.1</a></li><li><a href="#v0-5-0">0.5.0</a></li><li><a href="#v0-4-0">0.4.0</a></li><li><a href="#v0-3-3">0.3.3</a></li><li><a href="#v0-3-2">0.3.2</a></li><li><a href="#v0-2">0.2</a></li></ul></nav>
+    <nav aria-label="Versions"><ul class="versions"><li><a href="#v0-9-1">0.9.1</a></li><li><a href="#v0-9-0">0.9.0</a></li><li><a href="#v0-8-1">0.8.1</a></li><li><a href="#v0-8-0">0.8.0</a></li><li><a href="#v0-7-3">0.7.3</a></li><li><a href="#v0-7-2">0.7.2</a></li><li><a href="#v0-7-1">0.7.1</a></li><li><a href="#v0-7-0">0.7.0</a></li><li><a href="#v0-6-0">0.6.0</a></li><li><a href="#v0-5-1">0.5.1</a></li><li><a href="#v0-5-0">0.5.0</a></li><li><a href="#v0-4-0">0.4.0</a></li><li><a href="#v0-3-3">0.3.3</a></li><li><a href="#v0-3-2">0.3.2</a></li><li><a href="#v0-2">0.2</a></li></ul></nav>
+    <article class="release" id="v0-9-1" aria-labelledby="v0-9-1-h">
+      <div class="release-head"><h2 id="v0-9-1-h"><a href="#v0-9-1">0.9.1</a></h2><time class="when" datetime="2026-12-30">30 Dec 2026</time></div>
+      <p class="note">Whole jobs as one command: ask for the result, and the bridge does the steps and checks them.</p>
+      <section class="group">
+        <h3>New</h3>
+        <ul>
+          <li>Hide a face, a number plate or a screen, and follow it as it moves. You can still change it by hand afterwards.</li>
+          <li>Steady a shaky shot from a Sony camera's own motion data, with <a href="https://github.com/gyroflow/gyroflow">Gyroflow</a> installed.</li>
+          <li>Line up two cameras or a recorder by sound, and reframe wide footage for a vertical video.</li>
+          <li>Make the same edit in two versions of a video, copy the colour sliders from one to the other, or swap in a new version of a file everywhere.</li>
+          <li>Render an After Effects composition and put it straight on the Premiere timeline.</li>
+          <li>Make the file to hand over: loudness set, project details removed, a small copy for your phone, and measured at the end.</li>
+        </ul>
+      </section>
+      <section class="group">
+        <h3>Improved</h3>
+        <ul>
+          <li>Exports can check that the right sequence is open, take a bitrate, and go to Media Encoder.</li>
+        </ul>
+      </section>
+      <section class="group">
+        <h3>Fixed</h3>
+        <ul>
+          <li>Some After Effects changes that had worked were reported as failed.</li>
+          <li>A clip you renamed keeps its name when its file is replaced.</li>
+        </ul>
+      </section>
+    </article>
     <article class="release" id="v0-9-0" aria-labelledby="v0-9-0-h">
       <div class="release-head"><h2 id="v0-9-0-h"><a href="#v0-9-0">0.9.0</a></h2><time class="when" datetime="2026-12-13">13 Dec 2026</time></div>
       <p class="note">A new name: Premiere Agent Bridge is now <b>Video Agent Bridge</b>, because it works in After Effects too. Download links and the website address stay the same.</p>

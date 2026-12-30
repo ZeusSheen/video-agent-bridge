@@ -16,7 +16,7 @@
 <meta property="og:description" content="免费开源的 MCP 服务器，用于 Windows 上的 Adobe Premiere Pro 和 After Effects（Beta）。在 Claude Code 或 Codex 里怎么设置。基于 Adobe 的 UXP，不用 ExtendScript。">
 <meta property="og:url" content="https://zeussheen.github.io/video-agent-bridge/zh/mcp-server.html">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.0">
+<meta property="og:image" content="https://zeussheen.github.io/video-agent-bridge/og-image.png?v=0.9.1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' width='256' height='256'%3E%3Cdefs%3E%3ClinearGradient id='rim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0.55'/%3E%3Cstop offset='0.5' stop-color='%23fff' stop-opacity='0.12'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3CclipPath id='tile'%3E%3Crect width='256' height='256' rx='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='256' height='256' rx='56' fill='%2314143F'/%3E%3Cg clip-path='url(%23tile)'%3E%3Cpath d='M0 96L64 96L64 160L176 160L176 208L0 208Z' fill='%239999FF'/%3E%3Cpath d='M80 96L256 96L256 208L192 208L192 144L80 144Z' fill='%23C2C2FF'/%3E%3C/g%3E%3Cpath d='M96 32H160V64L136 88V224H120V88L96 64Z' fill='%23FF7A1A'/%3E%3Crect width='256' height='256' rx='56' fill='none' stroke='url(%23rim)' stroke-width='2'%0A        vector-effect='non-scaling-stroke' clip-path='url(%23tile)'/%3E%3C/svg%3E">
 <link rel="icon" href="../favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
@@ -231,7 +231,7 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 }
 .doc ol > li > * + * { margin-top: 10px; }
 .doc b { color: var(--text); font-weight: 650; }
-.doc code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
+.doc code, .changelog-page main code { white-space: normal; overflow-wrap: anywhere; font-size: 0.88em; }
 .doc samp {
   display: block; padding: 12px 16px; border-left: 2px solid rgba(255, 255, 255, 0.4); border-radius: 0 8px 8px 0;
   background: var(--well); font-family: var(--mono); font-size: 16px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere;
@@ -267,8 +267,8 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./">
-      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-56" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-56"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-56)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-56)" stroke-width="2"
-        vector-effect="non-scaling-stroke" clip-path="url(#tile-56)"/></svg></span>
+      <span class="mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="rim-58" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.26"/></linearGradient><clipPath id="tile-58"><rect width="256" height="256" rx="56"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#14143F"/><g clip-path="url(#tile-58)"><path d="M0 96L64 96L64 160L176 160L176 208L0 208Z" fill="#9999FF"/><path d="M80 96L256 96L256 208L192 208L192 144L80 144Z" fill="#C2C2FF"/></g><path d="M96 32H160V64L136 88V224H120V88L96 64Z" fill="#FF7A1A"/><rect width="256" height="256" rx="56" fill="none" stroke="url(#rim-58)" stroke-width="2"
+        vector-effect="non-scaling-stroke" clip-path="url(#tile-58)"/></svg></span>
       <span class="name">Video Agent Bridge</span>
     </a>
     <nav class="links" aria-label="页面导航">
@@ -285,7 +285,7 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
     <p class="crumb"><a href="docs.html">全部文档</a></p>
     <article class="doc own" id="mcp-server">
       <h1>Premiere Pro 和 After Effects 的 MCP 服务器</h1>
-      <p class="meta"><span>更新于 <time datetime="2026-12-14">2026 年 12 月 14 日</time></span></p>
+      <p class="meta"><span>更新于 <time datetime="2026-12-30">2026 年 12 月 30 日</time></span></p>
       <p class="summary">大多数人不用看这一页。用 Claude Code 或 Codex 的话，按普通方式装好桥就能剪，什么都不用多设置。</p>
       <h3 id="mcp-what">它是什么</h3>
       <ol>
@@ -302,12 +302,12 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
       <h3 id="mcp-pros">MCP 好在哪</h3>
       <ol>
         <li><p><b>每一步快一点点，</b>大约快四分之一秒。活儿特别长的时候才感觉得到。</p></li>
-        <li><p><b>删东西更小心。</b>它先只说会删掉什么，确认以后才真的删。</p></li>
+        <li><p><b>删东西更小心。</b>要删片段、效果或图层时，它先只说会删掉什么，确认以后才真的删。（After Effects 里的单个关键帧是例外，会直接删，用 编辑 › 撤销 可以找回来。）</p></li>
       </ol>
       <h3 id="mcp-cons">MCP 麻烦在哪</h3>
       <ol>
         <li><p><b>AI 助手会更早忘事。</b>它一次能记住的东西有限，那排按钮一开始就占掉一部分。聊得久了，前面说过的话会忘得更快。</p></li>
-        <li><p><b>要自己多设置一次。</b>在 Claude Code 里，每换一个文件夹都要再设一次。</p></li>
+        <li><p><b>要自己多设置一次。</b>用 zip 装的话，下面那条命令只有在桥自己的 <code>ppro-agent-bridge</code> 文件夹里打开 Claude Code 才有用，在你的视频项目文件夹里不行。</p></li>
         <li><p><b>每次更新桥之后，</b>要把 AI 软件关掉再打开。</p></li>
       </ol>
       <h3 id="mcp-setup">怎么打开</h3>
@@ -318,11 +318,12 @@ button, .btn, summary { -webkit-user-select: none; user-select: none; }
       <h3 id="mcp-how">自己动手（给懂命令行的人）</h3>
       <ol>
         <li><p>安装 Python 的 MCP 组件：<code>python -m pip install "mcp&gt;=2.3,&lt;3"</code></p></li>
-        <li><p><b>Claude Code：</b>在 <code>ppro-agent-bridge</code> 文件夹里打开终端，运行 <code>claude mcp add ppro-bridge -- python -m ppro_bridge.mcp</code></p><p>以后在这个文件夹里打开 Claude Code，就有这些工具。</p></li>
+        <li><p><b>Claude Code：</b>在 <code>ppro-agent-bridge</code> 文件夹里打开终端，运行 <code>claude mcp add ppro-bridge -- python -m ppro_bridge.mcp</code></p><p>以后在这个文件夹里打开 Claude Code，就有这些工具。换到别的文件夹，这条命令不能用。</p></li>
         <li><p><b>Codex：</b>在 <code>~/.codex/config.toml</code> 里加一段 <code>[mcp_servers.ppro-bridge]</code>，写上 <code>command = "python"</code>、<code>args = ["-m", "ppro_bridge.mcp"]</code>，再把 <code>cwd</code> 设成 <code>ppro-agent-bridge</code> 文件夹。</p></li>
       </ol>
       <div class="notes">
-        <p>直接列出 35 个常用工具，其余的要搜索，包括 After Effects（<code>ae</code>）。要用 After Effects，还得打开<a href="after-effects.html">它的开关</a>。MCP 服务器走 stdio，不开端口。细节见 <code>manual/mcp.md</code>。</p>
+        <p>用安装程序（.exe）装的？跳过第一步，MCP 组件已经自带。Claude Code：打开<b>命令提示符</b>，运行 <code>claude mcp add --scope user ppro-bridge -- "%LOCALAPPDATA%\Programs\Video Agent Bridge\python\python.exe" -I -m ppro_bridge.mcp</code>。这样在任何文件夹里打开 Claude Code，都有这些工具。Codex：完整路径要用单引号括起来，<code>command = 'C:\Users\你的用户名\AppData\Local\Programs\Video Agent Bridge\python\python.exe'</code>，<code>args = ["-I", "-m", "ppro_bridge.mcp"]</code>，不用写 <code>cwd</code>。最早装的是 0.8.1 或更早版本的话，文件夹名是 <code>Premiere Agent Bridge</code>，不是 <code>Video Agent Bridge</code>。</p>
+        <p>直接列出 36 个常用工具，After Effects（<code>ae</code>）也在里面，其余的要搜索。要用 After Effects，还得打开<a href="after-effects.html">它的开关</a>。MCP 服务器走 stdio，不开端口。细节见 <code>manual/mcp.md</code>。</p>
       </div>
     </article>
     <nav class="others" aria-label="文章">
