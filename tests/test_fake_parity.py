@@ -1720,6 +1720,7 @@ class OpsCallsTest(FakeCase):
                                         (gyro, "read_motion", dict(return_value={"gyro": None, "rate": 2000})),
                                         (gyro, "shake", dict(return_value={"px": 1.0, "worstPx": 1.0, "worstAt": 0.0})),
                                         (gyro, "find_gyroflow", dict(return_value="C:" "/fake/Gyroflow.exe")),
+                                        (gyro, "full_range", dict(return_value=False)),  # asks ffprobe
                                         (gyro, "render", dict(side_effect=write)),
                                         (assist, "_program_picture", dict(return_value=None))):
                 patch = mock.patch.object(target, name, **value)

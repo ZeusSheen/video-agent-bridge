@@ -763,6 +763,7 @@ class MissingFfmpegTest(unittest.TestCase):
         self.assertEqual(rpc.calls, [])
 
 
+@needs_ffmpeg  # setUpClass makes its test sounds with it
 class ExportAudioFormatTest(unittest.TestCase):
     """export_audio: rate and channels. Defaults stay 16 kHz mono; a render that already matches is kept as it is."""
 
