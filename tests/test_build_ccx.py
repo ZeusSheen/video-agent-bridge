@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -281,6 +282,130 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(build_ccx.verify(done["path"], dev=False, start_script=REPO / "start_bridge.bat"), [])
 
 
+class PublicPackageTest(unittest.TestCase):
+    """build_ccx.py --public: the package for GitHub and Adobe's Marketplace."""
+
+    def setUp(self):
+        self.root = checkout(self)
+        self.version = (REPO / "VERSION").read_text().strip()
+
+    def build(self, **kw):
+        return build_ccx.build(repo=self.root, out_dir=self.root / "dist", public=True, **kw)
+
+    def test_it_starts_nothing_and_names_no_folder_of_this_machine(self):
+        (self.root / "start_bridge.bat").unlink()  # not needed: nothing in it names the script
+        done = self.build()
+        self.assertEqual((done["path"].name, done["launcher"]), (f"video-agent-bridge-panel-{self.version}.ccx", None))
+        for name in ("launcher.json", "lib/launcher.js", "lib/smoke.js"):
+            self.assertNotIn(name, done["files"])
+        with zipfile.ZipFile(done["path"]) as zf:
+            manifest = json.loads(zf.read("manifest.json"))
+            self.assertEqual(zf.read("main.js"), (REPO / "plugin" / "main.js").read_bytes())
+            self.assertIn("{ dev: false, packaged: true, public: true }", zf.read("lib/build.js").decode("utf-8"))
+        self.assertEqual(manifest["requiredPermissions"]["launchProcess"], {"schemes": ["https"], "extensions": []})
+        self.assertEqual(manifest["requiredPermissions"]["network"], {"domains": ["ws://localhost/"]})
+        self.assertEqual(manifest["id"], "org.pproagentbridge.panel")
+        self.assertEqual(manifest["entrypoints"][0]["id"], "videoAgentBridgePanel")
+        self.assertIsInstance(manifest["host"], dict)
+
+    def test_every_icon_is_there_at_its_size(self):
+        done = self.build()
+        with zipfile.ZipFile(done["path"]) as zf:
+            manifest = json.loads(zf.read("manifest.json"))
+            icons = manifest["icons"] + manifest["entrypoints"][0]["icons"]
+            self.assertEqual({t for i in icons for t in i["theme"]},
+                             {"darkest", "dark", "medium", "light", "lightest", "all"})
+            for icon in icons:
+                for scale, suffix in ((1, ""), (2, "@2x")):
+                    data = zf.read(icon["path"].replace(".png", f"{suffix}.png"))
+                    self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+                    size = (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big"))
+                    self.assertEqual(size, (icon["width"] * scale, icon["height"] * scale), icon["path"] + suffix)
+
+    def test_the_marketplace_id(self):
+        done = self.build(plugin_id="a1b2c3d4")
+        self.assertEqual((done["id"], done["path"].name), ("a1b2c3d4", f"video-agent-bridge-panel-store-{self.version}.ccx"))
+        self.assertIn("STORE_ID", done["warnings"][0])
+        with mock.patch.object(ccx, "STORE_ID", "a1b2c3d4"):
+            self.assertEqual(self.build(plugin_id="a1b2c3d4")["warnings"], [])
+
+    def test_what_is_refused(self):
+        with self.assertRaises(ccx.PackageError) as e:
+            self.build(dev=True)
+        self.assertIn("never a dev build", str(e.exception))
+        with mock.patch.object(ccx, "ICON_DIR", self.root / "none"), self.assertRaises(ccx.PackageError) as e:
+            ccx.public_icons(self.root / "none")
+        self.assertEqual(len(e.exception.problems), 6)
+        core = self.root / "plugin" / "lib" / "core.js"
+        core.write_text(core.read_text(encoding="utf-8") + "\n// " + json.dumps(str(REPO / "x")) + "\n",
+                        encoding="utf-8", newline="\n")
+        with self.assertRaises(ccx.PackageError) as e:
+            self.build()
+        self.assertIn("lib/core.js names a folder of this machine", str(e.exception))
+        self.assertEqual(list((self.root / "dist").glob("*")), [])
+        for args in (["--public", "--dev"], ["--public", "--id", "x", "--name", "y"]):
+            with mock.patch.object(build_ccx, "build") as build, contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                build_ccx.main(args)
+            build.assert_not_called()
+
+    def test_verification_catches_a_private_package(self):
+        private = build_ccx.build(repo=self.root, out_dir=self.root / "dist")
+        problems = "\n".join(build_ccx.verify(private["path"], dev=False, public=True))
+        for words in ("must not hold launcher.json", "must not hold lib/launcher.js", "must not hold lib/smoke.js",
+                      "launchProcess", "public: true", "no icons"):
+            self.assertIn(words, problems)
+
+
+@unittest.skipIf(shutil.which("node") is None, "node is not installed")
+class PublicPanelTest(unittest.TestCase):
+    """The panel as the public package holds it, loaded from the unpacked .ccx in the node harness."""
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        done = build_ccx.build(out_dir=tmp.name, public=True)
+        cls.folder = Path(tmp.name) / "installed"
+        with zipfile.ZipFile(done["path"]) as zf:
+            zf.extractall(cls.folder)
+        cls.build_js = (cls.folder / "lib" / "build.js").read_text(encoding="utf-8")
+
+    def harness(self, cmd, **req):
+        p = subprocess.run([shutil.which("node"), str(REPO / "tests" / "panel" / "harness.js"), cmd, "--bundle",
+                            str(self.folder / "main.js")], input=json.dumps(dict(req, buildJs=self.build_js)),
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return json.loads(p.stdout)
+
+    def test_it_loads_and_answers(self):
+        out = self.harness("describe")
+        self.assertIsNone(out["specMismatch"])
+        self.assertEqual(set(out["specActions"]) - set(out["handlers"]), {"api_smoke"})
+        reply = self.harness("call", action="ping", params={"probe": True})["reply"]["data"]
+        self.assertEqual(reply["build"], {"dev": False, "packaged": True, "public": True})
+        self.assertEqual(reply["codeHash"], panelhash.code_hash(self.folder))
+        self.assertIn(reply["codeHash"], ccx.packaged_code_hashes())
+
+    def test_the_button_opens_the_download_page_and_starts_nothing(self):
+        out = self.harness("launcher", broker="down", clicks=1)
+        self.assertEqual((out["before"]["display"], out["before"]["text"]), ("inline-block", "Get the bridge"))
+        self.assertEqual(out["openPath"], [])
+        out = self.harness("connection", steps=[{"close": None}, {"click": "startBtn"}])
+        self.assertEqual([c["url"] for c in out["openExternal"]],
+                         ["https://github.com/ZeusSheen/video-agent-bridge/releases/latest"])
+        self.assertIn("Start menu", out["hint"])
+        self.assertNotIn("start_bridge.bat", out["hint"])
+
+    def test_the_broker_says_where_the_bridge_is(self):
+        folder = "D:" + "\\" + "Video Agent Bridge"
+        out = self.harness("connection", steps=[{"open": True}, {"pair": {"folder": folder}}])
+        self.assertIn(f"installed at {folder}", out["prompt"])
+        for bad in (None, 7, "\\\\server\\share", "relative", "D:" + "\\" + "a\nrm", "D:" + "\\" + "x" * 500):
+            out = self.harness("connection", steps=[{"open": True}, {"pair": {"folder": bad}}])
+            self.assertIn("installed on this computer", out["prompt"], repr(bad))
+
+
 class PackagedPanelPingTest(unittest.TestCase):
     """A panel installed from this checkout's .ccx is not stale; another .ccx build is told to reinstall."""
 
@@ -299,7 +424,11 @@ class PackagedPanelPingTest(unittest.TestCase):
         installed = self.extracted_hash()
         self.assertNotEqual(installed, panelhash.code_hash(self.plugin))
         self.assertEqual(installed, panelhash.hash_files(ccx.package_files(self.plugin)))
-        self.assertEqual(ccx.packaged_code_hashes(self.plugin), {installed, self.extracted_hash(dev=True)})
+        public = panelhash.hash_files(ccx.package_files(self.plugin, public=True))
+        self.assertEqual(ccx.packaged_code_hashes(self.plugin), {installed, self.extracted_hash(dev=True), public})
+        with mock.patch.object(ccx, "STORE_ID", "store.id"):
+            store = panelhash.hash_files(ccx.package_files(self.plugin, public=True, plugin_id="store.id"))
+            self.assertIn(store, ccx.packaged_code_hashes(self.plugin) - {installed, public})
         self.assertEqual(ccx.packaged_code_hashes(self.root / "nothing"), set())
 
     def test_ping(self):
@@ -316,6 +445,23 @@ class PackagedPanelPingTest(unittest.TestCase):
         self.assertIn("build_ccx.py", other["warning"])
         self.assertNotIn("UXP Developer Tool", other["warning"])
         self.assertIn("Reload it in UXP Developer Tool", dev["warning"])
+
+    def test_ping_never_sends_the_user_of_an_installed_panel_to_the_developer_tool(self):
+        public = panelhash.hash_files(ccx.package_files(self.plugin, public=True))
+        build = {"dev": False, "packaged": True, "public": True}
+        with mock.patch.object(ops, "PLUGIN_DIR", self.plugin):
+            same, other, old, stuck = (ops.ping(stub_rpc({"ping": ping_reply(**dict({"build": build}, **kw))}))
+                                       for kw in ({"codeHash": public}, {"codeHash": "00000000"},
+                                                  {"codeHash": public, "version": "0.0.1"},
+                                                  {"codeHash": public, "stuck": {"action": "insert_clip"}}))
+        self.assertFalse(same["stale"])
+        self.assertNotIn("warning", same)
+        self.assertIn("same version", other["warning"])
+        self.assertIn("same version", old["warning"])
+        self.assertIn("restart Premiere", stuck["warning"])
+        for reply in (other, old, stuck):
+            self.assertNotIn("UXP Developer Tool", reply["warning"])
+            self.assertNotIn("build_ccx", reply["warning"])
 
 
 if __name__ == "__main__":

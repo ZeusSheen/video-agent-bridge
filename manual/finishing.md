@@ -61,7 +61,7 @@ table, failures and guards); this file holds the detail for the commands it name
 Language versions, re-rendered graphics, new takes: never delete-and-re-place an
 edited clip by hand. First `inspect_items` (and `export_otio` for transitions) to
 see what was done to it, then `replace_clip --dry-run`, then for real. It carries
-over the source range, Motion/Opacity params and keyframes, added filters
+over the clip's own name when the editor gave it one (`keptName`), the source range, Motion/Opacity params and keyframes, added filters
 (re-created by match name and occurrence) and the clip's transitions, then re-reads
 everything and reports `verified` only if placement is within a frame and every
 param, keyframe and transition matches. The new item's audio goes to the highest audio

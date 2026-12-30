@@ -66,6 +66,17 @@ class ImportFromCliTest(unittest.TestCase):
         self.assertEqual(calls, ["list_project_items", "get_sequence", "ping"])
         self.assertEqual(code, "PANEL_OUTDATED")
 
+    def test_the_after_effects_project_guard_is_sent(self):
+        code = ("import sys; sys.path.insert(0, %r)\n"
+                "import ppro\n"
+                "from ppro_bridge import transport\n"
+                "seen = []\n"
+                "transport.call_sync = lambda a, p, **kw: seen.append((a, kw.get('guard'))) or {'ok': True, 'data': {}}\n"
+                "ppro.main(['ae', 'ping', '--project-prefix', 'PAB_TEST'])\n"
+                "assert seen == [('ae.ping', {'projectPrefix': 'PAB_TEST'})], seen\n" % str(CLI))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", env=env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_ppro_main_uses_the_replaced_rpc(self):
         code = ("import ppro\n"
                 "ppro.rpc = lambda action, params=None: {'name': 'Stub Project', 'action': action}\n"
@@ -150,8 +161,8 @@ class ParserTest(unittest.TestCase):
         sub = next(a for a in cli.build_parser()._actions if a.dest == "action")
         self.assertEqual(sorted(sub.choices), sorted(spec.command_names()))
         # 0.7: + export_aaf, export_xml, apply_ops, query; 0.7.1: + open_project; 0.7.3: + set_input_lut; 0.8: + razor;
-        # 0.9: + ae (After Effects)
-        self.assertEqual(len(sub.choices), 62)
+        # 0.9: + ae (After Effects); 0.9.1: + copy_grade, swap_item, ae_place, in_sequences, deliver
+        self.assertEqual(len(sub.choices), 72)
 
     def test_one_subcommand_parser_is_the_same_as_in_the_full_one(self):
         """main builds only the parser of the command argv names (start-up time): same help, same arguments."""

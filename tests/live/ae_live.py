@@ -343,6 +343,13 @@ def case_text(R, ctx):
     R.ok(c, "project.replace_font and back", [{"op": "project.replace_font", "from": "Arial-BoldMT", "to": "ArialMT"},
                                               {"op": "project.replace_font", "from": "ArialMT", "to": "Arial-BoldMT"}])
     R.refuse(c, "a font that is not installed", [{"op": "text.set", "layerId": t, "props": {"font": "NoSuchFont-Regular"}}], "NOT_FOUND")
+    R.q("fonts", variable=True, max=5)
+    R.refuse(c, "an axis on a font that has none", [{"op": "text.animate_axis", "layerId": t, "axis": "wght", "value": 700}], "PRECONDITION_FAILED")
+    R.ok(c, "a variable font, then one word from thin to bold", [  # Bahnschrift comes with Windows 10 and 11
+        {"op": "text.set", "layerId": t, "props": {"font": "Bahnschrift"}},
+        {"op": "text.animate_axis", "layerId": t, "axis": "wght", "keys": [{"t": 0.5, "value": 300}, {"t": 1.5, "value": 700}], "start": 6, "end": 11, "name": "PAB bold"},
+        {"op": "text.animate_axis", "layerId": t, "axis": "wdth", "value": 80}])
+    R.refuse(c, "a weight the font does not reach", [{"op": "text.animate_axis", "layerId": t, "axis": "wght", "value": 900}], "BAD_PARAMS")
     R.refuse(c, "text.set on a solid", [{"op": "text.set", "layerId": L["PAB L solid"], "props": {"text": "x"}}], "BAD_PARAMS")
 
 
@@ -364,6 +371,13 @@ def case_effects(R, ctx):
         {"op": "property.remove", "layerId": s, "property": ["ADBE Mask Parade", "PAB m2"]}])
     R.ok(c, "mask path key", [{"op": "shape.set_path", "layerId": s, "property": ["ADBE Mask Parade", "PAB m1", "ADBE Mask Shape"],
                                "vertices": [[200, 200], [800, 200], [800, 800], [200, 800]], "atSeconds": 1}])
+    soft = [{"segment": 0, "at": 0.05, "radius": 0}, {"segment": 0, "at": 0.95, "radius": 0}, {"segment": 2, "at": 0.1, "radius": 150},
+            {"segment": 2, "at": 0.9, "radius": 150, "hold": True}]
+    R.ok(c, "one soft side, outwards, then inwards as a key", [
+        {"op": "mask.add", "layerId": s, "vertices": [[100, 100], [900, 100], [900, 900], [100, 900]], "name": "PAB soft", "feather": soft},
+        {"op": "shape.set_path", "layerId": s, "property": ["ADBE Mask Parade", "PAB soft", "ADBE Mask Shape"], "vertices": [[100, 100], [900, 100], [900, 900], [100, 900]],
+         "feather": [dict(f, radius=-f["radius"]) for f in soft], "atSeconds": 1}])
+    R.refuse(c, "feather on a side the path does not have", [{"op": "mask.add", "layerId": s, "vertices": [[0, 0], [9, 0], [9, 9]], "feather": [{"segment": 3, "at": 0, "radius": 1}]}], "BAD_PARAMS")
     R.q("masks", layerId=s)
     R.ok(c, "shape layer: group, path, then the path's vertices", [
         {"op": "property.add", "layerId": sh, "group": ["ADBE Root Vectors Group"], "matchName": "ADBE Vector Group", "name": "PAB g"},

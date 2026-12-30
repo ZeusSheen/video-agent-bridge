@@ -13,10 +13,10 @@ This file is the maintainer's checklist and a draft application. Nothing in it i
 
 | Requirement | Video Agent Bridge |
 |---|---|
-| OSI-approved licence for all components, no commercial dual licensing | MIT (`LICENSE`). Bundled: CPython (PSF License), pip (MIT), websockets (BSD-3-Clause), and with the MCP SDK its MIT/BSD/Apache/PSF dependencies (`THIRD_PARTY_NOTICES.md` to be updated with the bundled list) |
+| OSI-approved licence for all components, no commercial dual licensing | MIT (`LICENSE`). Bundled: CPython (PSF License), pip (MIT), websockets (BSD-3-Clause), and with the MCP SDK its MIT/BSD/Apache/PSF dependencies (listed in `THIRD_PARTY_NOTICES.md`) |
 | Built from your own source, in a verifiable way; build scripts count as source | `.github/workflows/release.yml` builds on a GitHub-hosted runner from the tagged commit with `scripts/build_installer.py`; every downloaded input is pinned by SHA-256 (`installer/python.lock.json`, `installer/requirements.lock`) |
 | Upstream binaries | Only our own `Setup.exe` is signed. The bundled `python.exe` / DLLs are already signed by the Python Software Foundation and are shipped unchanged |
-| Actively maintained, already released in the form to be signed, functionality documented on the download page | Releases 0.2-0.6 as zips; 0.7.0 adds the installer. Apply once 0.7.0's unsigned installer is on the Releases page (the "released in the form to be signed" condition) |
+| Actively maintained, already released in the form to be signed, functionality documented on the download page | Releases since 0.2 as zips, and since 0.7.0 with this installer, unsigned: the "released in the form to be signed" condition is met |
 | Reputation check for executable programs | GitHub repository, release history, project website (GitHub Pages) |
 | MFA for every team member on SignPath and GitHub | Turn on two-factor authentication on GitHub and on SignPath before applying |
 | Roles: Authors, Reviewers, Approvers | One maintainer holds all three (see the policy text below) |
@@ -34,9 +34,10 @@ This file is the maintainer's checklist and a draft application. Nothing in it i
 - **Homepage / download page:** [the GitHub Pages site] / [the repository's Releases page]
 - **Licence:** MIT
 - **Description:** A minimal, auditable bridge that lets an AI coding agent (Claude Code, Codex) or any script drive a
-  live Adobe Premiere Pro session for transcript-driven video editing, using only Premiere's official UXP APIs. It is
-  a local broker (Python, bound to 127.0.0.1 and ::1 only), a command-line tool and an MCP server, and a UXP panel
-  inside Premiere; every edit lands in Premiere's undo history. Windows only. Transcription runs locally (Whisper).
+  live Adobe Premiere Pro or After Effects session, using only Adobe's official UXP APIs. It is a local broker (Python,
+  bound to 127.0.0.1 and ::1 only), a command-line tool and an MCP server, a UXP panel inside Premiere and a UXP plugin
+  inside After Effects. Most edits land in the app's undo history; the manual names the ones that do not. Windows only.
+  Transcription runs locally (Whisper).
 - **What to sign:** one file per release, `VideoAgentBridge-Setup-<version>.exe`, an Inno Setup installer that
   installs the bridge per user (no admin rights) together with the embeddable CPython from python.org and pinned
   wheels from PyPI. The zip release stays unsigned (scripts only).
@@ -81,9 +82,10 @@ This file is the maintainer's checklist and a draft application. Nothing in it i
 
    Add metadata restrictions for product name `Video Agent Bridge` and the version, as the Foundation asks.
 3. Create the signing policy (e.g. `release-signing`) with manual approval, and an API token for a submitter.
-4. In GitHub (Settings > Secrets and variables > Actions): secret `SIGNPATH_API_TOKEN`; variables
-   `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`. The workflow's signing steps
-   run only when all four are set; they check the Authenticode signature and write the signed file's SHA-256 (signing
+4. In GitHub: Settings > Environments > `release` (required reviewer: the maintainer; deployment tags `v*.*.*`):
+   secret `SIGNPATH_API_TOKEN`. Settings > Secrets and variables > Actions: variables `SIGNPATH_ORGANIZATION_ID`,
+   `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`. Set the project slug last: a version tag starts the signing
+   job as soon as it is there, and the job fails if the others are missing. The signing steps check the Authenticode signature and write the signed file's SHA-256 (signing
    changes the file, so the hash published with the release must be the signed one).
 5. Optional: install the SignPath GitHub App (audit-log checks, private repositories), and set build policies such as
    `require_github_hosted`.

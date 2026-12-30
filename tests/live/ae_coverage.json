@@ -2,12 +2,12 @@
  "denominator": "ae_denominator_27.1x71.json",
  "pairs": 870,
  "total": {
-  "used": 655,
-  "excluded": 215,
+  "used": 668,
+  "excluded": 202,
   "open": 0
  },
  "excludedBecause": {
-  "signature undocumented in Adobe's public UXP reference and not measured: not offered yet": 63,
+  "signature undocumented in Adobe's public UXP reference and not measured: not offered yet": 54,
   "3D materials and parametric meshes": 25,
   "a callback or event: a request is answered once, so nothing is left listening": 11,
   "user-interface state of After Effects itself": 11,
@@ -15,15 +15,14 @@
   "changes After Effects' own settings or preferences": 17,
   "watch folders and render-engine mode: a render farm set-up, not an edit": 5,
   "menu commands by id: unchecked actions with no read-back": 2,
-  "starts, quits or replaces After Effects or its open project": 7,
+  "starts, quits or replaces After Effects or its open project": 5,
   "Team Projects": 17,
   "an equivalent the plugin uses instead": 15,
   "measured not to work over UXP on 27.1 b71": 1,
   "withdrawn as a precaution: it opened a modal error dialog on 12 Dec, after seven runs that passed, and the crash a playback stop had left behind happened under it": 1,
-  "font administration": 11,
+  "font administration": 10,
   "crashes After Effects 27.1 b71: within 2 s of stopPlayback, 5 times in 86 on a 12-layer comp": 5,
-  "opens a dialog": 2,
-  "reaches the user's Media Encoder queue": 1
+  "opens a dialog": 2
  },
  "byClass": {
   "AVLayer": {
@@ -32,8 +31,8 @@
    "open": 0
   },
   "Application": {
-   "used": 28,
-   "excluded": 51,
+   "used": 30,
+   "excluded": 49,
    "open": 0
   },
   "CharacterRange": {
@@ -67,13 +66,13 @@
    "open": 0
   },
   "Font": {
-   "used": 17,
-   "excluded": 7,
+   "used": 18,
+   "excluded": 6,
    "open": 0
   },
   "Fonts": {
-   "used": 4,
-   "excluded": 12,
+   "used": 5,
+   "excluded": 11,
    "open": 0
   },
   "FootageItem": {
@@ -162,8 +161,8 @@
    "open": 0
   },
   "PropertyGroup": {
-   "used": 28,
-   "excluded": 1,
+   "used": 29,
+   "excluded": 0,
    "open": 0
   },
   "RQItemCollection": {
@@ -172,8 +171,8 @@
    "open": 0
   },
   "RenderQueue": {
-   "used": 12,
-   "excluded": 2,
+   "used": 13,
+   "excluded": 1,
    "open": 0
   },
   "RenderQueueItem": {
@@ -187,8 +186,8 @@
    "open": 0
   },
   "Shape": {
-   "used": 4,
-   "excluded": 7,
+   "used": 11,
+   "excluded": 0,
    "open": 0
   },
   "ShapeLayer": {
@@ -780,8 +779,7 @@
    "class": "Application",
    "member": "newProject",
    "kind": "method",
-   "status": "excluded",
-   "reason": "starts, quits or replaces After Effects or its open project (never from an agent)"
+   "status": "used"
   },
   {
    "class": "Application",
@@ -807,8 +805,7 @@
    "class": "Application",
    "member": "openFast",
    "kind": "method",
-   "status": "excluded",
-   "reason": "starts, quits or replaces After Effects or its open project (never from an agent)"
+   "status": "used"
   },
   {
    "class": "Application",
@@ -2049,8 +2046,7 @@
    "class": "Font",
    "member": "designAxesData",
    "kind": "readonly",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (variable fonts)"
+   "status": "used"
   },
   {
    "class": "Font",
@@ -2227,8 +2223,7 @@
    "class": "Fonts",
    "member": "fontsWithDefaultDesignAxes",
    "kind": "readonly",
-   "status": "excluded",
-   "reason": "font administration (lists, defaults, sync): changes or reads the user's font setup, not a document"
+   "status": "used"
   },
   {
    "class": "Fonts",
@@ -4491,8 +4486,7 @@
    "class": "PropertyGroup",
    "member": "addVariableFontAxis",
    "kind": "method",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet"
+   "status": "used"
   },
   {
    "class": "PropertyGroup",
@@ -4703,8 +4697,7 @@
    "class": "RenderQueue",
    "member": "queueInAME",
    "kind": "method",
-   "status": "excluded",
-   "reason": "reaches the user's Media Encoder queue (ae.render renders in After Effects)"
+   "status": "used"
   },
   {
    "class": "RenderQueue",
@@ -4933,50 +4926,43 @@
    "class": "Shape",
    "member": "featherInterps",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherRadii",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherRelCornerAngles",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherRelSegLocs",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherSegLocs",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherTensions",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",
    "member": "featherTypes",
    "kind": "settable",
-   "status": "excluded",
-   "reason": "signature undocumented in Adobe's public UXP reference and not measured: not offered yet (mask feather points)"
+   "status": "used"
   },
   {
    "class": "Shape",

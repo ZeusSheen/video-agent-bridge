@@ -39,7 +39,7 @@ FONTADMIN = "font administration (lists, defaults, sync): changes or reads the u
 
 REASONS = {
     # Application
-    "Application.newProject": LIFECYCLE, "Application.openFast": LIFECYCLE, "Application.openTemplate": LIFECYCLE,
+    "Application.openTemplate": LIFECYCLE,
     "Application.exitAfterLaunchAndEval": LIFECYCLE, "Application.exitCode": LIFECYCLE, "Application.setSavePreferencesOnQuit": LIFECYCLE,
     "Application.saveProjectOnCrash": PREFS, "Application.setExtensionPersistent": LIFECYCLE,
     "Application.addEventListener": CALLBACK, "Application.removeEventListener": CALLBACK, "Application.dispatchEvent": CALLBACK,
@@ -95,11 +95,6 @@ REASONS = {
     "Property.setAlternateSource": UNMEASURED + " (Essential Graphics media replacement)",
     "Property.essentialPropertySource": UNMEASURED, "Property.mediaReplacementScaleMode": UNMEASURED,
     "Property.nearestKeyIndex": EQUIV + " (keys are addressed by time, half a frame either way)",
-    "PropertyGroup.addVariableFontAxis": UNMEASURED,
-    "Shape.featherInterps": UNMEASURED + " (mask feather points)", "Shape.featherRadii": UNMEASURED + " (mask feather points)",
-    "Shape.featherRelCornerAngles": UNMEASURED + " (mask feather points)", "Shape.featherRelSegLocs": UNMEASURED + " (mask feather points)",
-    "Shape.featherSegLocs": UNMEASURED + " (mask feather points)", "Shape.featherTensions": UNMEASURED + " (mask feather points)",
-    "Shape.featherTypes": UNMEASURED + " (mask feather points)",
     # text and fonts
     "TextDocument.composedLineCharacterIndexesAt": UNMEASURED, "TextDocument.composedLineRange": UNMEASURED,
     "TextDocument.paragraphCharacterIndexesAt": UNMEASURED, "TextDocument.paragraphRange": UNMEASURED,
@@ -109,18 +104,18 @@ REASONS = {
     "CharacterRange.isRangeValid": EQUIV + " (the range is checked against the text's length)",
     "ComposedLineRange.characterStart": UNMEASURED, "ComposedLineRange.characterEnd": UNMEASURED, "ComposedLineRange.isRangeValid": UNMEASURED,
     "ParagraphRange.characterStart": UNMEASURED, "ParagraphRange.characterEnd": UNMEASURED, "ParagraphRange.isRangeValid": UNMEASURED,
-    "Font.designAxesData": UNMEASURED + " (variable fonts)", "Font.designVector": UNMEASURED + " (variable fonts)",
+    "Font.designVector": UNMEASURED + " (variable fonts)",
     "Font.designVectorIsDefault": UNMEASURED + " (variable fonts)", "Font.postScriptNameForDesignVector": UNMEASURED + " (variable fonts)",
     "Font.hasGlyphsFor": UNMEASURED, "Font.hasSameDict": UNMEASURED, "Font.otherFontsWithSameDict": UNMEASURED,
     "Fonts.favoriteFontFamilyList": FONTADMIN, "Fonts.mruFontFamilyList": FONTADMIN, "Fonts.fontServerRevision": FONTADMIN,
-    "Fonts.fontsDuplicateByPostScriptName": FONTADMIN, "Fonts.fontsWithDefaultDesignAxes": FONTADMIN,
+    "Fonts.fontsDuplicateByPostScriptName": FONTADMIN, 
     "Fonts.freezeSyncSubstitutedFonts": FONTADMIN, "Fonts.getCTScriptForString": FONTADMIN, "Fonts.getDefaultFontForCTScript": FONTADMIN,
     "Fonts.setDefaultFontForCTScript": FONTADMIN, "Fonts.substitutedFontReplacementMatchPolicy": FONTADMIN,
     "Fonts.pollForAndPushNonSystemFontFoldersChanges": FONTADMIN, "Fonts.getFontByID": EQUIV + " (fonts by PostScript name)",
     # import
     "ImportOptions.rangeStart": UNMEASURED + " (part of an image sequence)", "ImportOptions.rangeEnd": UNMEASURED + " (part of an image sequence)",
     # render queue
-    "RenderQueue.queueInAME": AME, "RenderQueue.showWindow": UI,
+    "RenderQueue.showWindow": UI,
     "RenderQueueItem.onComplete": CALLBACK, "RenderQueueItem.onReorder": CALLBACK, "RenderQueueItem.onStatus": CALLBACK,
     "RenderQueueItem.saveAsTemplate": PREFS + " (the template list)", "OutputModule.saveAsTemplate": PREFS + " (the template list)",
     "RenderQueueItem.setSetting": EQUIV + " (setSettings)", "OutputModule.setSetting": EQUIV + " (setSettings)",

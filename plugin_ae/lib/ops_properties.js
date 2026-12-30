@@ -240,12 +240,15 @@ module.exports = function (deps, shared) {
           }
         }
         steps.push((k) => t.prop.setInterpolationTypeAtKey(k, interpValue(inT), interpValue(outT)));
-        want.inType = inT; want.outType = outT;
+        // verify only the side the caller asked for: After Effects may change the other side as well (alsoChanged)
+        if (op.inType !== undefined) want.inType = inT;
+        if (op.outType !== undefined) want.outType = outT;
       }
       if (op.inEase !== undefined || op.outEase !== undefined) {
         const inE = easeList(t, op.inEase || op.outEase, label), outE = easeList(t, op.outEase || op.inEase, label);
         steps.push((k) => t.prop.setTemporalEaseAtKey(k, inE(), outE()));
-        want.inEase = op.inEase || op.outEase; want.outEase = op.outEase || op.inEase;
+        if (op.inEase !== undefined) want.inEase = op.inEase;
+        if (op.outEase !== undefined) want.outEase = op.outEase;
       }
       if (op.inTangent !== undefined || op.outTangent !== undefined) {
         if (!tryRead(() => t.prop.isSpatial)) throw new BridgeError("BAD_PARAMS", `${label}: spatial tangents need a spatial property (Position, Anchor Point, ...).`);
@@ -256,7 +259,8 @@ module.exports = function (deps, shared) {
         const cur = keyView(t.prop, k0);
         const inTg = op.inTangent || cur.inTangent, outTg = op.outTangent || cur.outTangent;
         steps.push((k) => t.prop.setSpatialTangentsAtKey(k, inTg, outTg));
-        want.inTangent = inTg; want.outTangent = outTg;
+        if (op.inTangent !== undefined) want.inTangent = inTg;
+        if (op.outTangent !== undefined) want.outTangent = outTg;
       }
       const flags = [["roving", "setRovingAtKey"], ["label", "setLabelAtKey"], ["selected", "setSelectedAtKey"],
         ["temporalContinuous", "setTemporalContinuousAtKey"], ["temporalAutoBezier", "setTemporalAutoBezierAtKey"],
@@ -267,8 +271,11 @@ module.exports = function (deps, shared) {
         want[name] = op[name];
       }
       if (!steps.length) throw new BridgeError("BAD_PARAMS", `${label}: nothing to set on the key.`);
+      const before0 = keyView(t.prop, k0);
+      // the key sides the caller did not ask for: any that changes is reported, not verified
+      const SIDES = ["inType", "outType", "inEase", "outEase", "inTangent", "outTangent"].filter((n) => !(n in want));
       return {
-        target: Object.assign(ref(t), { atSeconds: op.atSeconds }), before: keyView(t.prop, k0), after: want,
+        target: Object.assign(ref(t), { atSeconds: op.atSeconds }), before: before0, after: want,
         // read back by the key's index, taken when the op ran (and read back right after it): a key made roving
         // gets a new time at once, so it is no longer at atSeconds
         run: () => { const k = keyAt(t.prop, op.atSeconds, t.comp); steps.forEach((s) => s(k)); return { prop: t.prop, k }; },
@@ -287,7 +294,11 @@ module.exports = function (deps, shared) {
             }
             return kv[n] === want[n];
           });
-          return { readBack: { key: kv }, verified: ok };
+          const alsoChanged = {};
+          if (kv) SIDES.forEach((n) => { if (JSON.stringify(kv[n]) !== JSON.stringify(before0[n])) alsoChanged[n] = kv[n]; });
+          const rb = { key: kv };
+          if (Object.keys(alsoChanged).length) rb.alsoChanged = alsoChanged;  // the new value of each side not asked for
+          return { readBack: rb, verified: ok };
         },
       };
     },

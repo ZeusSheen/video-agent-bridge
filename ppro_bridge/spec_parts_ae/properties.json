@@ -49,7 +49,7 @@
     ]
    ],
    "readBack": "the property's value",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.set_value_at_time": {
    "doc": "Set the value at a time, adding a key there or changing the one there (Property#setValueAtTime).",
@@ -106,7 +106,7 @@
     ]
    ],
    "readBack": "the key at that time (half a frame) and its value",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.set_values_at_times": {
    "doc": "Set several keys at once (Property#setValuesAtTimes).",
@@ -169,7 +169,7 @@
     ]
    ],
    "readBack": "a key at every time with its value",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.add_key": {
    "doc": "Add a key at a time with the value the property has there (Property#addKey).",
@@ -220,7 +220,7 @@
     ]
    ],
    "readBack": "a key at that time",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.remove_key": {
    "doc": "Remove the key at a time (half a frame either way).",
@@ -271,7 +271,7 @@
     ]
    ],
    "readBack": "no key at that time any more",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.set_key": {
    "doc": "Change the key at a time: its value (setValueAtKey), interpolation (setInterpolationTypeAtKey), temporal eases (setTemporalEaseAtKey), spatial tangents (setSpatialTangentsAtKey), roving, label, selected, temporal / spatial continuous and auto-Bezier. Only the fields given change.",
@@ -420,7 +420,7 @@
     ]
    ],
    "readBack": "the key at that time, every field given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.set_expression": {
    "doc": "Set (or clear with \"\") a property's expression. After Effects runs expressions in its own engine; a refused expression changes nothing.",
@@ -474,7 +474,7 @@
     ]
    ],
    "readBack": "expression, expressionEnabled, and no expressionError",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "caution": "an expression is code After Effects runs on every frame"
   },
   "property.set_attr": {
@@ -540,7 +540,7 @@
     ]
    ],
    "readBack": "every attribute given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.add_to_mogrt": {
    "doc": "Add a property to its comp's Essential Graphics panel, so a Motion Graphics template exposes it (Property#addToMotionGraphicsTemplate, or ...As with name); checked first with canAddToMotionGraphicsTemplate.",
@@ -590,7 +590,7 @@
     ]
    ],
    "readBack": "After Effects reports it added",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.separate_dimensions": {
    "doc": "Split a Position-like property into X / Y (/ Z) properties, or join them (dimensionsSeparated). Keys move with it, same times and values (measured); refused while a key is roving (After Effects retimes roving keys).",
@@ -640,7 +640,7 @@
     ]
    ],
    "readBack": "the state, and every key time before = after",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.set_dropdown_items": {
    "doc": "Set the items of a Dropdown Menu Control (setPropertyParameters on its menu property: add the effect \"ADBE Dropdown Control\", then address its property 1).",
@@ -694,7 +694,7 @@
     ]
    ],
    "readBack": "the menu's items",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "comp.set_mogrt_control_name": {
    "doc": "Rename a control of the comp's Essential Graphics (setMotionGraphicsControllerName; 1-based, ae query mogrt_controls).",
@@ -723,7 +723,7 @@
     ]
    ],
    "readBack": "the control's name",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   }
  },
  "query": {

@@ -201,7 +201,14 @@ module.exports = function (deps) {
     if ((await entryKind(out)) === null) {
       throw new BridgeError("EXPORT_FAILED", `saveFrameToPng returned but "${out}" was not written.`);
     }
-    return { outputPath: out, comp: { id: t.id, name: t.name }, atSeconds: at, ms: Date.now() - started };
+    const reply = { outputPath: out, comp: { id: t.id, name: t.name }, atSeconds: at, ms: Date.now() - started };
+    // a 32 bits-per-channel project saves a PNG far too dark (white came out as 25 of 255 on 27.2): timing and layout
+    // still read from it, brightness does not
+    if (tryRead(() => project().bitsPerChannel) === 32) {
+      reply.warning = "The PNG is too dark in a 32-bit project: judge timing and layout by it, not brightness; render the "
+        + "frame through the render queue for the real picture.";
+    }
+    return reply;
   }
 
   /* ---------- saving ---------- */
@@ -216,6 +223,52 @@ module.exports = function (deps) {
     const can = typeof a.beginSuppressDialogs === "function" && typeof a.endSuppressDialogs === "function";
     if (can) a.beginSuppressDialogs();
     try { return fn(); } finally { if (can) a.endSuppressDialogs(false); }
+  }
+
+  /* Opening or making a project replaces the open one, and After Effects would ask about unsaved changes: refused while
+     there are any (or while it cannot be read), and while a render runs. Nothing is ever discarded. */
+  function leaveable() {
+    const p = app().project;
+    if (!p) return null;
+    if (tryRead(() => p.renderQueue.rendering)) throw new BridgeError("EXPORT_RUNNING", "After Effects is rendering: wait, or stop it first (ae render_stop).");
+    const dirty = tryRead(() => p.dirty);
+    if (dirty === true || (dirty === null && tryRead(() => p.numItems) !== 0)) {
+      throw new BridgeError("PRECONDITION_FAILED", `The open project (${projectFile(p) || "never saved"}) has unsaved changes: save it first `
+        + "(ae save_project) or ask the user. Nothing was opened.", { data: { file: projectFile(p), dirty } });
+    }
+    return projectFile(p);
+  }
+
+  async function openProject(params) {
+    core.requireText(params, ["path"]);
+    if ((await entryKind(params.path)) !== "file") throw new BridgeError("FILE_NOT_FOUND", `No project file at "${params.path}".`);
+    const target = core.nativePath ? core.nativePath(params.path) : params.path;
+    const open = app().project ? projectFile(app().project) : null;
+    if (samePath(open, target)) return { opened: false, alreadyOpen: true, file: open, before: open, numItems: tryRead(() => project().numItems) };
+    const before = leaveable();
+    const a = app();
+    if (typeof a.openFast !== "function") throw new BridgeError("UNSUPPORTED", "Application#openFast is not available on this build.");
+    try {
+      withoutDialogs(() => a.openFast(target));
+    } catch (e) {
+      throw new BridgeError("TRANSACTION_FAILED", `Application#openFast failed: ${core.errorMessage(e)}`);
+    }
+    const now = app().project ? projectFile(app().project) : null;
+    if (!samePath(now, target)) {
+      throw new BridgeError("VERIFY_FAILED", `After Effects reports ${now === null ? "no saved project" : `"${now}"`} open, not "${target}".`, { data: { file: now, before } });
+    }
+    return { opened: true, alreadyOpen: false, file: now, before, numItems: tryRead(() => project().numItems) };
+  }
+
+  async function newProject() {
+    const before = leaveable();
+    const a = app();
+    if (typeof a.newProject !== "function") throw new BridgeError("UNSUPPORTED", "Application#newProject is not available on this build.");
+    withoutDialogs(() => a.newProject());
+    const p = project();
+    const file = projectFile(p), n = tryRead(() => p.numItems);
+    if (file !== null || n !== 0) throw new BridgeError("VERIFY_FAILED", `The project after newProject has ${n} item(s) and the file ${file}.`, { data: { file, before, numItems: n } });
+    return { created: true, file, before, numItems: n };
   }
 
   async function saveProject(params) {
@@ -266,8 +319,10 @@ module.exports = function (deps) {
         run: () => p.items.addComp(op.name, op.width, op.height, after.pixelAspect, op.durationSeconds, op.frameRate),
         readBack: (comp) => {
           const v = itemView(comp);
+          // After Effects rounds a duration to whole frames (59.94 fps): one frame of slack, plus 1e-3
+          const durTol = 1 / op.frameRate + 1e-3;
           const ok = v.name === op.name && v.width === op.width && v.height === op.height
-            && Math.abs((v.durationSeconds || 0) - op.durationSeconds) < 1e-3 && Math.abs((v.frameRate || 0) - op.frameRate) < 1e-3;
+            && Math.abs((v.durationSeconds || 0) - op.durationSeconds) < durTol && Math.abs((v.frameRate || 0) - op.frameRate) < 1e-3;
           return { readBack: v, verified: ok };
         },
       };
@@ -405,6 +460,7 @@ module.exports = function (deps) {
     // ... or names one (a rename: layer.set {name}, then the layer by its new name) or keys one (property.add_key,
     // then property.set_key at that time)
     const KEYS = /^property\.(add_key|set_value_at_time|set_values_at_times)$/;
+    const FONTS = /^(text\.(set|set_range|reset_style)|project\.replace_font)$/;  // what an axis, and a character range, depend on
     const makesTarget = (o) => CREATES.test(o.op) || KEYS.test(o.op) || typeof o.name === "string"
       || (o.props !== null && typeof o.props === "object" && typeof o.props.name === "string");
     // In-request handles: "as": "name" on an op that makes a comp, layer or item records its id when it runs; a later
@@ -453,6 +509,9 @@ module.exports = function (deps) {
         if (e && e.code && String(e.message).indexOf(label) !== 0) e.message = `${label}: ${e.message}`;
         if (e && e.code === "NOT_FOUND" && ops.slice(0, i).some(makesTarget)) {
           return { deferred: true, note: `checked when it runs (an earlier op creates its target): ${e.message}` };
+        }
+        if (op.op === "text.animate_axis" && ops.slice(0, i).some((o) => FONTS.test(o.op))) {
+          return { deferred: true, note: `checked when it runs (an earlier op may change the font): ${e.message}` };
         }
         throw e;
       }
@@ -525,6 +584,8 @@ module.exports = function (deps) {
     "ae.inspect": inspect,
     "ae.frame": frame,
     "ae.save_project": saveProject,
+    "ae.open_project": openProject,
+    "ae.new_project": newProject,
     "ae.apply_ops": applyOps,
     "ae.query": query,
     ...ACTIONS,

@@ -7,6 +7,12 @@ websockets>=14
 # Optional: labelled contact sheets (ppro.py export_frames --sheet)
 # pillow
 
+# Optional: a blur that follows something (ppro.py track_blur), two recordings in sync by sound (sync_clips:
+# numpy only), steady clips from the camera's gyro (gyro_stabilize: numpy, plus Gyroflow installed by the user);
+# all also need ffmpeg on PATH
+# opencv-python-headless
+# numpy
+
 # Optional: local Whisper transcription (transcribe.py)
 # faster-whisper
 # GPU on Windows: nvidia-cublas-cu12 nvidia-cudnn-cu12

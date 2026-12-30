@@ -31,7 +31,7 @@ A new composition in the project's root folder (ItemCollection#addComp).
   - `durationSeconds` (number, required)
   - `frameRate` (number, required)
   - read back: a comp with that name that was not there before: id, size, duration, frame rate
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `comp.duplicate`
 
@@ -40,7 +40,7 @@ Duplicate a composition (CompItem#duplicate).
   - `itemId` (integer, required): The item's id (ae inspect lists them)
   - `name` (string)
   - read back: the new comp (another id)
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `comp.set`
 
@@ -79,7 +79,7 @@ Set a composition's settings; enum-free (renderer: one of the comp's renderers).
     - `workAreaDuration` (number)
     - `useProxy` (boolean)
   - read back: every setting given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `comp` (read)
 
@@ -103,8 +103,9 @@ Draw a mask on a layer from vertices (and tangents), with its mode, name and inv
   - `mode` ("ADD" | "DARKEN" | "DIFFERENCE" | "INTERSECT" | "LIGHTEN" | "NONE" | "SUBTRACT")
   - `name` (string)
   - `inverted` (boolean)
-  - read back: the mask's shape and settings
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - `feather` (array of object): Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)
+  - read back: the mask's shape, feather points and settings
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `mask.set`
 
@@ -123,7 +124,7 @@ Set a mask's mode, inversion, feather falloff, motion blur, colour, lock, RotoBe
     - `maskMotionBlur` ("OFF" | "ON" | "SAME_AS_LAYER")
     - `maskFeatherFalloff` ("FFO_LINEAR" | "FFO_SMOOTH")
   - read back: every setting given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.add`
 
@@ -134,7 +135,7 @@ Add a child to an indexed group by matchName (PropertyGroup#addProperty, checked
   - `matchName` (string, required)
   - `name` (string)
   - read back: the new child's matchName (and name)
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.duplicate`
 
@@ -143,7 +144,7 @@ Duplicate an effect, mask or shape group (PropertyBase#duplicate).
   - the layer
   - `property` (array of any, required): Path from the layer
   - read back: the copy's matchName
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.move_to`
 
@@ -153,7 +154,7 @@ Move an effect, mask or shape group to another 1-based index in its group (Prope
   - `property` (array of any, required): Path from the layer
   - `index` (integer, required)
   - read back: its index
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.remove`
 
@@ -164,7 +165,7 @@ Remove an effect, mask, shape group or other removable property (PropertyBase#re
   - the layer
   - `property` (array of any, required): Path from the layer
   - read back: one sibling fewer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `shape.set_path`
 
@@ -177,8 +178,9 @@ Set a path property (a mask's "ADBE Mask Shape", a shape's "ADBE Vector Shape") 
   - `outTangents` (array of array of number)
   - `closed` (boolean, default true)
   - `atSeconds` (number)
-  - read back: the path's vertices and closed
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - `feather` (array of object): Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)
+  - read back: the path's vertices, closed and feather points
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `effects` (read)
 
@@ -206,7 +208,7 @@ A paragraph (box) text layer (LayerCollection#addBoxText).
   - `text` (string, default "")
   - `name` (string): The new layer's name
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_camera`
 
@@ -216,7 +218,7 @@ A camera layer (LayerCollection#addCamera).
   - `name` (string, required)
   - `centerPoint` (array of number, required): [x, y] point of interest
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_item`
 
@@ -227,7 +229,7 @@ A project item (footage, a solid, another comp) as a layer on top of a comp (Lay
   - `durationSeconds` (number): Stills: the layer's length
   - `name` (string): The new layer's name
   - read back: the new layer's source is that item
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_light`
 
@@ -237,7 +239,7 @@ A light layer (LayerCollection#addLight).
   - `name` (string, required)
   - `centerPoint` (array of number, required): [x, y]
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_null`
 
@@ -247,7 +249,7 @@ A null object on top of a comp (LayerCollection#addNull).
   - `name` (string): The new layer's name
   - `durationSeconds` (number)
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_shape`
 
@@ -256,7 +258,7 @@ An empty shape layer on top of a comp (LayerCollection#addShape); give it conten
   - the comp
   - `name` (string): The new layer's name
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_solid`
 
@@ -268,7 +270,7 @@ A solid layer on top of a composition (LayerCollection#addSolid); the comp's siz
   - `width` (integer)
   - `height` (integer)
   - read back: the comp's top layer: its name, and the solid source's colour
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_text`
 
@@ -277,7 +279,7 @@ A point text layer on top of a composition (LayerCollection#addText).
   - the comp
   - `text` (string, required): The text
   - read back: the comp's top layer: a text layer whose source text is that text
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_vertical_box_text`
 
@@ -288,7 +290,7 @@ A vertical paragraph text layer (LayerCollection#addVerticalBoxText).
   - `text` (string, default "")
   - `name` (string): The new layer's name
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.add_vertical_text`
 
@@ -298,7 +300,7 @@ A vertical point text layer (LayerCollection#addVerticalText).
   - `text` (string, required)
   - `name` (string): The new layer's name
   - read back: the new layer
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.apply_preset`
 
@@ -316,7 +318,7 @@ Copy a layer into another comp, on top (Layer#copyToComp).
   - the layer
   - `toCompId` (integer, required)
   - read back: the other comp's top layer has its name
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.duplicate`
 
@@ -325,7 +327,7 @@ Duplicate a layer (Layer#duplicate).
   - the layer
   - `name` (string): The new layer's name
   - read back: a new layer (another id)
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.move`
 
@@ -336,7 +338,7 @@ Move a layer in its comp's stack: to top / bottom, or before / after another lay
   - `before` (integer): Above this layer id
   - `after` (integer): Below this layer id
   - read back: its index
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.precompose`
 
@@ -346,7 +348,7 @@ Precompose layers of one comp into a new comp (LayerCollection#precompose).
   - `name` (string, required)
   - `moveAllAttributes` (boolean, default true)
   - read back: the new comp with as many layers
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.remove`
 
@@ -356,7 +358,7 @@ Remove a layer (Layer#remove). An undo step like every other op.
 
   - the layer
   - read back: the layer id is gone
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.replace_source`
 
@@ -366,7 +368,7 @@ Replace a layer's source with another project item (AVLayer#replaceSource).
   - `itemId` (integer, required)
   - `fixExpressions` (boolean, default true)
   - read back: its source id
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.set`
 
@@ -405,7 +407,7 @@ Set a layer's properties; enum-valued ones take the enum's name.
     - `lightType` ("AMBIENT" | "ENVIRONMENT" | "PARALLEL" | "POINT" | "SPOT")
     - `parametricMeshType` ("CONE" | "CUBE" | "CYLINDER" | "PLANE" | "SPHERE" | "TORUS")
   - read back: every property given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.set_parent`
 
@@ -415,7 +417,7 @@ Parent a layer to another (by id), or to none (parentId 0); jump: keep its look 
   - `parentId` (integer, required): Parent layer id; 0 = no parent
   - `jump` (boolean, default false)
   - read back: its parent's id
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.set_track_matte`
 
@@ -425,7 +427,7 @@ Use another layer (by id) as this layer's track matte, or none (matteId 0) (AVLa
   - `matteId` (integer, required): Matte layer id; 0 = no track matte
   - `type` ("ALPHA" | "ALPHA_INVERTED" | "LUMA" | "LUMA_INVERTED", default "ALPHA")
   - read back: trackMatteType (and matte id)
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer.split`
 
@@ -434,7 +436,7 @@ Split a layer at a comp time (Layer#splitLayer): the original ends there, a new 
   - the layer
   - `atSeconds` (number, required)
   - read back: both halves' in / out
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `layer` (read)
 
@@ -463,7 +465,7 @@ Point footage at another file (FootageItem#replace), or an image sequence (repla
   - `sequence` (boolean, default false)
   - `forceAlphabetical` (boolean, default false)
   - read back: its file
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `footage.replace_with_placeholder`
 
@@ -476,7 +478,7 @@ Turn footage into a placeholder (FootageItem#replaceWithPlaceholder).
   - `frameRate` (number, required)
   - `durationSeconds` (number, required)
   - read back: its name
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `footage.replace_with_solid`
 
@@ -489,7 +491,7 @@ Turn footage into a solid (FootageItem#replaceWithSolid).
   - `height` (integer, required)
   - `pixelAspect` (number, default 1)
   - read back: its solid colour
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `footage.set`
 
@@ -503,7 +505,7 @@ Set footage's name, comment, label, selection or proxy use.
     - `selected` (boolean)
     - `useProxy` (boolean)
   - read back: every property given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `footage.set_proxy`
 
@@ -527,7 +529,7 @@ Give a footage item or a comp a proxy: a file (path, or a sequence), a solid, or
     - `frameRate` (number)
     - `durationSeconds` (number)
   - read back: useProxy
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `item.create_folder`
 
@@ -536,7 +538,7 @@ A new folder (ItemCollection#addFolder), in the root folder or another one.
   - `name` (string, required)
   - `parentFolderId` (integer, default 0)
   - read back: the new folder
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `item.import_file`
 
@@ -548,7 +550,7 @@ Import a file (Project#importFile with ImportOptions): footage by default, or as
   - `forceAlphabetical` (boolean, default false)
   - `folderId` (integer)
   - read back: the new item
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `item.import_placeholder`
 
@@ -560,7 +562,7 @@ A placeholder item (Project#importPlaceholder).
   - `frameRate` (number, required)
   - `durationSeconds` (number, required)
   - read back: the new item
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `item.move_to_folder`
 
@@ -569,7 +571,7 @@ Move an item into a folder (folderId 0 = the root folder).
   - `itemId` (integer, required): The item's id (ae inspect lists them)
   - `folderId` (integer, required)
   - read back: its folder's id
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `item.remove`
 
@@ -592,7 +594,7 @@ Set any item's name, comment, label or selection.
     - `label` (integer)
     - `selected` (boolean)
   - read back: every property given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `project.auto_fix_expressions`
 
@@ -659,7 +661,7 @@ Project settings: colour depth, working space and gamma, linear blending, expres
     - `gpuAccelType` ("CUDA" | "DIRECTX" | "METAL" | "OPENCL" | "SOFTWARE" | "VULKAN")
     - `toolType` ("Tool_Arrow" | "Tool_CameraDollyCamera" | "Tool_CameraDollyToCursor" | "Tool_CameraDollyTowardsCursor" | "Tool_CameraMaya" | "Tool_CameraOrbit" | "Tool_CameraOrbitCamera" | "Tool_CameraOrbitCursor" | "Tool_CameraOrbitScene" | "Tool_CameraPanCamera" | "Tool_CameraPanCursor" | "Tool_CameraTrackXY" | "Tool_CameraTrackZ" | "Tool_CloneStamp" | "Tool_Eraser" | "Tool_Feather" | "Tool_Hairbrush" | "Tool_Hand" | "Tool_Magnify" | "Tool_Oval" | "Tool_Paintbrush" | "Tool_PanBehind" | "Tool_Pen" | "Tool_PenConvert" | "Tool_PenMinus" | "Tool_PenPlus" | "Tool_Pin" | "Tool_PinAdvanced" | "Tool_PinBend" | "Tool_PinDepth" | "Tool_PinStarch" | "Tool_Polygon" | "Tool_Quickselect" | "Tool_Rect" | "Tool_Rotate" | "Tool_RoundedRect" | "Tool_Star" | "Tool_TextH" | "Tool_TextV"): The active tool in After Effects
   - read back: every setting given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `project.set_default_import_folder`
 
@@ -677,7 +679,7 @@ Let After Effects guess footage's alpha (guessAlphaMode) or pulldown (guessPulld
   - `what` ("alpha" | "pulldown" | "reload", required)
   - `method` ("ADVANCE_24P" | "PULLDOWN_3_2")
   - read back: alpha mode and pulldown after
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `source.set`
 
@@ -695,7 +697,7 @@ Interpret footage (its main source): alpha, conformed frame rate, fields, loop, 
     - `removePulldown` ("OFF" | "SSWWW" | "SWWWS" | "SWWWW_24P_ADVANCE" | "WSSWW" | "WSWWW_24P_ADVANCE" | "WWSSW" | "WWSWW_24P_ADVANCE" | "WWWSS" | "WWWSW_24P_ADVANCE" | "WWWWS_24P_ADVANCE")
     - `color` (array of number)
   - read back: every property given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `can_import` (read)
 
@@ -733,7 +735,7 @@ Rename a control of the comp's Essential Graphics (setMotionGraphicsControllerNa
   - `index` (integer, required)
   - `name` (string, required)
   - read back: the control's name
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.add_key`
 
@@ -743,7 +745,7 @@ Add a key at a time with the value the property has there (Property#addKey).
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `atSeconds` (number, required)
   - read back: a key at that time
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.add_to_mogrt`
 
@@ -753,7 +755,7 @@ Add a property to its comp's Essential Graphics panel, so a Motion Graphics temp
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `name` (string): The control's name in the template (default: the property's)
   - read back: After Effects reports it added
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.remove_key`
 
@@ -763,7 +765,7 @@ Remove the key at a time (half a frame either way).
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `atSeconds` (number, required)
   - read back: no key at that time any more
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.separate_dimensions`
 
@@ -773,7 +775,7 @@ Split a Position-like property into X / Y (/ Z) properties, or join them (dimens
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `separated` (boolean, required)
   - read back: the state, and every key time before = after
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_attr`
 
@@ -787,7 +789,7 @@ Set a property's or a group's attributes: name, enabled, selected, expressionEna
     - `selected` (boolean)
     - `expressionEnabled` (boolean)
   - read back: every attribute given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_dropdown_items`
 
@@ -797,7 +799,7 @@ Set the items of a Dropdown Menu Control (setPropertyParameters on its menu prop
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `items` (array of string, required)
   - read back: the menu's items
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_expression`
 
@@ -810,7 +812,7 @@ Set (or clear with "") a property's expression. After Effects runs expressions i
   - `expression` (string, required)
   - `enabled` (boolean, default true)
   - read back: expression, expressionEnabled, and no expressionError
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_key`
 
@@ -834,7 +836,7 @@ Change the key at a time: its value (setValueAtKey), interpolation (setInterpola
   - `spatialContinuous` (boolean)
   - `spatialAutoBezier` (boolean)
   - read back: the key at that time, every field given
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_value`
 
@@ -844,7 +846,7 @@ Set a property's static value (Property#setValue). Refused (KEYFRAMED) when it h
   - `property` (array of any, required): Path from the layer: matchNames, display names or 1-based indexes, e.g. ["ADBE Transform Group", "ADBE Position"]
   - `value` (any, required): A number, or an array of numbers: as many as the property's value type has (Position: 3, or 2 = x, y)
   - read back: the property's value
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_value_at_time`
 
@@ -855,7 +857,7 @@ Set the value at a time, adding a key there or changing the one there (Property#
   - `atSeconds` (number, required): Comp seconds
   - `value` (any, required): A number, or an array of numbers: as many as the property's value type has (Position: 3, or 2 = x, y)
   - read back: the key at that time (half a frame) and its value
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `property.set_values_at_times`
 
@@ -866,7 +868,7 @@ Set several keys at once (Property#setValuesAtTimes).
   - `times` (array of number, required)
   - `values` (array of any, required)
   - read back: a key at every time with its value
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `mogrt_controls` (read)
 
@@ -1141,7 +1143,7 @@ A queue item's render settings, or with omIndex an output module's settings (get
 
 ## Text
 
-Ops: `project.replace_font`, `text.reset_style`, `text.set`, `text.set_range`. Reads: `fonts`, `text`.
+Ops: `project.replace_font`, `text.animate_axis`, `text.reset_style`, `text.set`, `text.set_range`. Reads: `fonts`, `text`.
 
 ### `project.replace_font`
 
@@ -1152,7 +1154,22 @@ Replace one font with another everywhere in the project (Project#replaceFont); b
   - `from` (string, required)
   - `to` (string, required)
   - read back: the project no longer uses the old font
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
+
+### `text.animate_axis`
+
+Animate (or set) an axis of a variable font: the text, or only characters start to end of it, goes from thin to bold (wght), narrow to wide (wdth), upright to slanted (slnt). Makes a text animator with the axis in the font's own units; the rest of the text keeps its look. The layer's font must be variable (query fonts, variable: true).
+
+  - the layer
+  - `axis` (string, required): The axis tag: wght, wdth, slnt, opsz ...
+  - `value` (number): One value for all the time (or keys)
+  - `keys` (array of object): Linear keys; ease them afterwards with property.set_key on readBack.property
+  - `start` (integer): First character (0: the first)
+  - `end` (integer): The character after the last one
+  - `name` (string): The animator's name
+  - one of: `value`, `keys`
+  - read back: the property's path, its values at the keys and the character range
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `text.reset_style`
 
@@ -1164,7 +1181,7 @@ Reset the character and / or paragraph style of a text layer's Source Text, or o
   - `start` (integer)
   - `end` (integer)
   - read back: no default to compare with: the style after the reset is returned
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `text.set`
 
@@ -1219,7 +1236,7 @@ Change a text layer's Source Text (its TextDocument): the text and every charact
     - `boxAutoFitPolicy` ("HEIGHT_BASELINE" | "HEIGHT_CURSOR" | "HEIGHT_PRECISE_BOUNDS" | "NONE")
     - `boxFirstBaselineAlignment` ("ASCENT" | "CAP_HEIGHT" | "EM_BOX" | "LEADING" | "LEGACY_METRIC" | "MINIMUM_VALUE_ASIAN" | "MINIMUM_VALUE_ROMAN" | "TYPO_ASCENT" | "X_HEIGHT")
   - read back: every setting given, read from a fresh Source Text
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `text.set_range`
 
@@ -1270,16 +1287,17 @@ Style a range of characters (TextDocument#characterRange(start, end)): font, siz
     - `fauxBold` (boolean)
     - `fauxItalic` (boolean)
   - read back: every setting given, read from the same range of a fresh Source Text
-  - live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12
+  - live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17
 
 ### `fonts` (read)
 
-Installed fonts (PostScript, family, style names; substitutes; Adobe Fonts): one PostScript name, a family (and style), or all (max); plus the missing or substituted ones.
+Installed fonts (PostScript, family, style names; substitutes; Adobe Fonts): one PostScript name, a family (and style), or all (max); plus the missing or substituted ones; variable: true lists the variable fonts with their axes.
 
   - `postScriptName` (string)
   - `family` (string)
   - `style` (string)
   - `max` (integer, default 300)
+  - `variable` (boolean, default false): Only variable fonts (each once, with its axes: tag, name, min, max, default)
 
 ### `text` (read)
 

@@ -93,3 +93,28 @@ Jordan Russell
 jr-2020 AT jrsoftware.org
 https://jrsoftware.org/
 ```
+
+## Bundled with the Windows installer only
+
+`VideoAgentBridge-Setup-<version>.exe` brings its own Python and the packages the bridge and its MCP server use, unmodified
+from python.org and PyPI (`installer/python.lock.json` and `installer/requirements.lock` pin every file by SHA-256). The
+zip contains none of them. Each package's own licence text is installed with it, in its `.dist-info` folder under
+`python\Lib\site-packages`. Licences as the packages state them:
+
+- **PSF-2.0:** CPython 3.14.10 (python.org's embeddable package, with its `LICENSE.txt`), pywin32 312,
+  typing-extensions 4.16.0
+- **MIT:** annotated-types 0.8.0, anyio 4.14.2, attrs 26.1.0, h11 0.16.0, jsonschema 4.26.0, jsonschema-specifications
+  2025.9.1, mcp 2.3.0, mcp-types 2.3.0, pip 26.3, pydantic 2.14.3, pydantic-core 2.50.4, PyJWT 2.15.1, referencing
+  0.37.0, rpds-py 2026.9.1, truststore 0.10.5, typing-inspection 0.4.5
+- **MIT-0:** cffi 2.1.1
+- **BSD:** click 8.4.2, colorama 0.4.6, httpcore2 2.16.0, httpx2 2.16.0, idna 3.20, pycparser 2.22, sse-starlette
+  3.6.0, starlette 1.10.0, uvicorn 0.54.0, websockets 16.1
+- **Apache-2.0:** opentelemetry-api 1.45.2, python-multipart 0.0.33
+- **Apache-2.0 OR BSD-3-Clause:** cryptography 50.0.2
+
+## Called, not shipped: Gyroflow
+
+`ppro.py gyro_stabilize` runs [Gyroflow](https://github.com/gyroflow/gyroflow) (GPL-3.0, by Adrian Eddy and
+contributors) as a separate program that the user installs. Nothing of Gyroflow is included in this repository.
+The bridge's own reader of Sony's `rtmd` motion track (`ppro_bridge/gyro.py`) is original code; its tag names follow
+[telemetry-parser](https://github.com/AdrianEddy/telemetry-parser) (MIT OR Apache-2.0).

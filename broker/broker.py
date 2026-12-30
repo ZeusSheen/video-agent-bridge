@@ -139,7 +139,7 @@ if str(REPO) not in sys.path:
 from ppro_bridge import audit, auth, devloader, spec  # noqa: E402  (stdlib + websockets)
 from ppro_bridge import update as updates  # noqa: E402  (stdlib)
 
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 HOST = "127.0.0.1"   # localhost only — this is a security boundary
 HOST6 = "::1"        # the same on IPv6: UXP's ws://localhost may try ::1 first
 PLUGIN_ID = "org.pproagentbridge.panel"  # plugin/manifest.json "id"; the panel's hello names it
@@ -406,6 +406,7 @@ async def handle_panel(ws, token_state: str, hello: dict, proof: str | None = No
         notice = {"event": "registered", "broker": VERSION, "update": update_info()}
         if proof is not None:
             notice["proof"] = proof
+            notice["folder"] = str(REPO)  # for the panel's first-run prompt; only to a panel that proved the token
         try:
             await ws.send(json.dumps(notice))
         except websockets.ConnectionClosed:

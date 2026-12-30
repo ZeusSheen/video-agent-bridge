@@ -7,7 +7,7 @@
 
 Required: Python 3.10+, websockets 14+, UXP Developer Tool (Premiere only loads development plugins through it),
 UXP developer mode, a Premiere Pro the panel runs in (the minVersion in plugin/manifest.json: 26.3+). Optional:
-ffmpeg/ffprobe (scaling, listening report), Pillow (contact sheets), faster-whisper (local transcription). Fixes: pip
+ffmpeg/ffprobe (scaling, listening report, deliver ...), Pillow (contact sheets), faster-whisper (local transcription). Fixes: pip
 install the requirements; shortcuts to start_bridge.bat with the bridge's icon on the desktop and in the Start menu;
 start it at login (a shortcut in the Startup folder). Developer mode and UXP Developer Tool are turned on / installed by the user (Creative Cloud, admin rights):
 the report says how. Installed packages are read from disk on every check, so a check after a pip install in the
@@ -66,8 +66,8 @@ FIXES = {
     "UXP Developer Tool": "install 'UXP Developer Tools' from the Creative Cloud app (or set PPRO_UDT_EXE to its .exe)",
     "UXP developer mode": "open UXP Developer Tool and click 'Enable Developer Mode' (asks for admin rights)",
     "Broker": "double-click start_bridge.bat",
-    "ffmpeg": "install FFmpeg and add it to PATH (scaling, listening report)",
-    "ffprobe": "install FFmpeg and add it to PATH (scaling, listening report)",
+    "ffmpeg": "install FFmpeg and add it to PATH (scaling, listening report, deliver, ae_place, track_blur, sync_clips, gyro_stabilize)",
+    "ffprobe": "install FFmpeg and add it to PATH (scaling, listening report, deliver, ae_place, track_blur, sync_clips, gyro_stabilize)",
     "PIL": "contact sheets (pip install pillow)",
     "faster_whisper": "local transcription (pip install faster-whisper)",
     "UPIA": "a .ccx install needs the Creative Cloud desktop app (UXP Developer Tool loads the panel without it)",

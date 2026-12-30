@@ -7,20 +7,22 @@ Adobe Premiere (Premiere Pro) session for **transcript-driven, closed-loop video
 next to it — built entirely on Adobe's official UXP APIs (in Premiere since 25.6), with fully local
 Whisper transcription.
 
-> **Status: experimental (v0.9.0).** Tested on Premiere Pro 27.1 / Windows 11
+> **Status: experimental (v0.9.1).** Tested on Premiere (Beta) 27.1 and 27.2 / Windows 11
 > (earlier releases also ran on 26.x). macOS is not supported yet.
-> 50 panel actions plus 84 whitelisted ops and 35 reads in one generic layer, all checked
+> 49 panel actions plus 84 whitelisted ops (7 of them off in a release) and 35 reads in one generic layer, all checked
 > against one action spec, plus a Python library and CLI on top (edit plans, contact sheets,
 > effect-preserving clip swaps, razor-free cuts, a listening report). Every callable method of
 > Premiere 27.1's UXP API (build 72) is either used and passed live, or excluded with a reason.
-> New in 0.9: **After Effects (Beta) 27.1** through the same broker and CLI (`ppro.py ae`): 10 actions,
-> 88 whitelisted ops and 24 reads.
+> New in 0.9: **After Effects (Beta) 27.1 and 27.2** through the same broker and CLI (`ppro.py ae`): 12 actions,
+> 89 whitelisted ops and 24 reads.
+> New in 0.9.1: whole jobs as one command: hide a face, reframe, sync cameras, steady a shot, change two versions at once,
+> swap in a new render, and a checked file to hand over.
 
 ## Get started in 3 steps
 
-1. **Download** `ppro-agent-bridge-v0.9.0.zip` from
+1. **Download** `ppro-agent-bridge-v0.9.1.zip` from
    [Releases](../../releases), right-click it and choose
-   **Extract All**. (New in 0.7: `VideoAgentBridge-Setup-0.9.0.exe` on the same page installs
+   **Extract All**. (Or: `VideoAgentBridge-Setup-0.9.1.exe` on the same page installs
    everything, Python included, without admin rights — see [Install & run](#install--run).)
 2. **Install:** in the extracted folder, double-click **`1 Install Video Agent Bridge.bat`**.
    A window checks your computer, fixes what is missing and puts a **Video Agent Bridge**
@@ -29,8 +31,8 @@ Whisper transcription.
    open Premiere Pro and its panel (`Window → UXP Plugins → Video Agent Bridge`). The panel tells you
    what to send your AI helper (Claude Code or Codex).
 
-**中文：** 1. 从 Releases 下载 zip，右键「全部解压缩」（0.7 起也可以直接运行同一页的安装程序
-`VideoAgentBridge-Setup-0.9.0.exe`，自带 Python，不要管理员权限；还没有代码签名，Windows 提示时点「更多信息 → 仍要运行」）。2. 双击 `1 Install Video Agent Bridge.bat`：
+**中文：** 1. 从 Releases 下载 zip，右键「全部解压缩」（也可以直接运行同一页的安装程序
+`VideoAgentBridge-Setup-0.9.1.exe`，自带 Python，不要管理员权限；还没有代码签名，Windows 提示时点「更多信息 → 仍要运行」）。2. 双击 `1 Install Video Agent Bridge.bat`：
 它会检查电脑、补齐缺的东西，并在桌面和开始菜单放一个 **Video Agent Bridge** 快捷方式。
 3. 双击这个快捷方式（或 `2 Start Video Agent Bridge.bat`），打开 Premiere 和面板
 （窗口 → UXP 增效工具 → Video Agent Bridge），面板会告诉你该对 AI 助手说什么。
@@ -94,21 +96,28 @@ for, and each app has its own queue.
 ## Requirements
 
 - Adobe Premiere Pro **26.3+** (OTIO export needs 26.2, transcript checks 26.3,
-  Speech-to-Text 26.5); tested on 27.1
+  Speech-to-Text 26.5); tested on 27.1 and 27.2 (Beta)
 - **Windows** (macOS untested: Premiere restricts plain-HTTP connections there)
 - Adobe **UXP Developer Tool** (install via Creative Cloud)
 - Python **3.10+**, `pip install -r requirements.txt`
 - Optional, for the `ae` commands: After Effects (Beta) **27.1+**, the first with the UXP API they need; tested on
-  27.1 build 71
+  27.1 build 71 and 27.2 build 14
 - Optional, for local transcription: `pip install faster-whisper`
   (GPU: also `pip install nvidia-cublas-cu12 nvidia-cudnn-cu12` — the CLI puts
   their DLLs on the search path automatically)
+- Optional, for `track_blur`: `pip install opencv-python-headless numpy`; for `sync_clips` and `gyro_stabilize`:
+  `pip install numpy`. These, `deliver`, `ae_place`, the listening check and scaling need FFmpeg on PATH
+- With the installer these packages go into its own Python. In PowerShell:
+  `& "$env:LOCALAPPDATA\Programs\Video Agent Bridge\python\python.exe" -I -m pip install opencv-python-headless numpy`
+  (first installed as 0.8.1 or older: `...\Programs\Premiere Agent Bridge\...`); faster-whisper has a button in the
+  setup window
+- Optional, for `gyro_stabilize`: [Gyroflow](https://github.com/gyroflow/gyroflow), a free program you install yourself
 - Optional, for the test suite: Node.js (runs the panel code against mocks)
-- Premiere: `Settings → Plugins → Enable developer mode`, then restart Premiere
+- Premiere: `Edit → Preferences → Plugins → Enable developer mode`, then restart Premiere
 
 ## Install & run
 
-> **Installer (new in 0.7).** `VideoAgentBridge-Setup-<version>.exe` does what the zip's two `.bat`
+> **Installer.** `VideoAgentBridge-Setup-<version>.exe` does what the zip's two `.bat`
 > files do: a per-user install without admin rights into `%LOCALAPPDATA%\Programs\Video Agent Bridge`, with its own
 > Python (python.org's embeddable 3.14 and pinned wheels, every file checked by SHA-256 at build time), Start menu
 > and optional desktop shortcuts, optional start at login, an English / Simplified Chinese wizard, the setup window
@@ -158,7 +167,8 @@ for, and each app has its own queue.
 
    Without UXP Developer Tool (not tested yet): `python scripts/build_ccx.py`
    packages the panel as a `.ccx` for Creative Cloud's plugin installer; it prints
-   the install command and runs nothing. See `manual/install-ccx.md`.
+   the install command and runs nothing. `--public` makes the package for other people
+   (GitHub, Adobe's Marketplace). See `manual/install-ccx.md`.
 3. Smoke test (with any project open):
    ```
    cd cli
@@ -261,16 +271,26 @@ only, nothing touches Premiere): `python -m unittest discover -s tests`.
 | `remove_project_items --bin "Bin" [--item "bin/name" …] [--dry-run]` | Remove bins and project items from the project in one undo step (media files stay on disk); refused while any sequence still uses an item |
 | `shift_items --from s --by s [--track V1 …] [--dry-run]` | Move everything at/after a time on all tracks (or the chosen ones) by whole frames in one undo step, keeping them in sync |
 | `snap_edges [--track V1 …] [--dry-run]` | Put clip edges that drifted microseconds off the frame grid back on it, so the picture cuts with the sound |
+| `track_blur --track V1 --at s --box x,y,w,h [--from s --to s] [--dry-run]` | Blur a face, a number plate or a screen and follow it as it moves: a blurred copy on a free track above, cropped to a circle with tracked keys; refused when it is lost on the way, checked in Premiere's own picture afterwards (needs `opencv-python-headless`, numpy, ffmpeg) |
+| `auto_reframe --track V1 (--at s \| --from s --to s) [--dry-run]` | Premiere's Auto Reframe on the clips: wide footage follows its subject in a vertical sequence |
+| `sync_clips --item camA.mp4 --item camB.mp4 [--item rec.wav] [--dry-run]` | Line up two cameras, or a camera and a recorder, by sound and place them on tracks one above the other (needs numpy, ffmpeg) |
+| `gyro_stabilize --track V1 (--at s \| --from s --to s) [--smoothness 0.5] [--max-zoom 130] [--dry-run]` | Steady shaky clips from the camera's own gyro (Sony): [Gyroflow](https://github.com/gyroflow/gyroflow) (GPL-3, installed separately) renders a stabilised copy beside the camera file and `replace_clip` swaps it in, effects kept (needs numpy, ffmpeg, Gyroflow) |
+| `in_sequences --seq NAME --seq NAME --run "<command line>" [--dry-run]` | One edit in several sequences (an English and a Chinese cut), tried dry in all of them first when the command has `--dry-run` |
+| `copy_grade --from-seq NAME --to-seq NAME [--dry-run]` | The Lumetri grade of one sequence on another, clips matched by camera file and source range |
+| `swap_item --old v1.mov --new-file v2.mov [--all-sequences] [--dry-run]` | A new version of a file in every video clip that uses it, effects, keyframes and transitions kept: the active sequence, or all with `--all-sequences` |
+| `ae_place --comp NAME --output f.mov (--at s --track V3 \| --replace v1.mov)` | Render an After Effects comp with alpha and put it on the Premiere timeline |
 | `conform_captions --track V3 --srt f.srt [--dry-run]` | Trim the pieces of a pre-rendered caption movie so no line flashes in at a cut |
 | `review_cuts [--track A1] [--render] [--words tr.json]` | **Listening report**: breathing room, clipped words, room-tone jumps and clicks at every cut, loudness with `--render`, plus the timeline lint |
 | `lint_timeline` | Slivers, cuts too close, gaps, overlaps, V/A cut mismatches, clips past the end, edges off the frame grid |
 | `export_audio --output f.wav [--render]` | The sequence's audio as a WAV (shadow mix of the sources, or Premiere's render) |
 | `list_presets [--format h264]` | Encoder presets (`.epr`) on disk, Premiere's own and yours, with the format each writes; no panel needed |
 | `export_video --preset NAME\|PATH --output f.mp4 [--overwrite] [--dry-run]` | Render the active sequence with a preset inside Premiere, then check the file with ffprobe: frame size, fps and length against the sequence |
+| `deliver --output f.mp4 [--phone] [--lufs -14] [--file render.mp4]` | The file to hand over: render, loudness, metadata out, a small copy for a phone; measured afterwards |
 | `export_aaf --output f.aaf [--embed-audio] [--audio-format wav\|aiff] [--detach]` / `export_aaf --job ID` | The active sequence as an AAF, as a job with no time limit; the file must be new and not empty. Premiere may hold it with its modal "AAF export log" until someone clicks OK: the reply says so |
 | `export_xml --output f.xml [--overwrite]` | The active sequence as Final Cut Pro 7 XML (no dialog), checked for `<?xml` and `<xmeml>` |
 | `list_effects [--kind audio\|video]` | Effects Premiere can add: video filters (match + display name), audio filters (display name, in the UI language) |
 | `add_audio_effect --track A1 (--at s \| --from s --to s) --name "降噪" [--dry-run]` | Add an audio effect by its display name to the clip under a time: one undo step, verified; an unknown name lists the closest |
+| `effect_notes [--effect "Drop Shadow" \| --search text]` | What an effect's parameters mean, their scale and useful range: Adobe's own notes, read from the Premiere that is open (27.2 Beta or newer) |
 | `list_effect_presets [--search text] [--file f.prfpset]` | Effect presets (`.prfpset`) on disk, Premiere's own and yours, with their effects, animation and how much `apply_preset` can replay; no panel needed |
 | `apply_preset --track V2 (--at s \| --from s --to s) --preset "name" [--dry-run]` | Apply an effect preset through `set_params`, keeping its timing anchor; what UXP cannot write (masks, colours, Lumetri curves) is skipped and reported; verified |
 | `apply_ops --json ops.json --label "text" [--dry-run]` | Several whitelisted small writes in ONE transaction and one undo step: markers (add, rename, comment, colour, duration, type, move, remove), clip name / disabled (video), a static param value, sequence in / out and playhead, video track and bin names. Every target is resolved and every action built before anything commits; each op is read back |
@@ -354,8 +374,8 @@ Developer Tool for nothing each time one opens.
 Python SDK (optional: `python -m pip install "mcp>=2.3,<3"`). Register it with Claude Code
 (`claude mcp add ppro-bridge -- python -m ppro_bridge.mcp`, from the repository root) or Codex
 (`[mcp_servers.ppro-bridge]` in `~/.codex/config.toml`). Commands that remove or ripple run as a dry run
-unless the call says `confirm: true`; the pairing token never appears in a reply. Details: SKILL.md,
-"MCP server".
+unless the call says `confirm: true`; the pairing token never appears in a reply. Details:
+`manual/mcp.md`.
 
 ## Protocol and capabilities
 
@@ -573,8 +593,9 @@ and Reload the panel in UXP Developer Tool.
   are opened by Premiere's own API calls with the paths in the request. Whether those
   calls keep working under a lower level (`plugin`) is not measured, so
   `fullAccess` stays until a live test shows it can go.
-- Every write operation lands in Premiere's Undo history under a caller-supplied
-  label — the human always has a one-keystroke rollback.
+- Writes land in the app's Undo history under a caller-supplied label. One command can be several
+  steps there, and a few changes (`relink`, muting a track, ...) are not undo steps: SKILL.md says which
+  commands, `manual/ops-reference.md` which ops.
 - Transcription is local; nothing is uploaded anywhere (Premiere's own
   Speech-to-Text runs inside Premiere, under Adobe's terms).
 - **The one outbound request: the update check.** Only the broker goes online, at most
@@ -601,7 +622,7 @@ and Reload the panel in UXP Developer Tool.
 
 ## Known limitations
 
-Checked against the code and the live tests on 12 Dec 2026.
+Checked against the code and the live tests on 30 Dec 2026.
 
 **What Premiere's UXP API does not offer**
 
@@ -639,23 +660,43 @@ Checked against the code and the live tests on 12 Dec 2026.
 
 **After Effects (0.9)**
 
-- Tested on one Beta build (27.1 build 71). No playback: starting and stopping a preview over the API crashes that
-  build, so press Space yourself. A .mogrt cannot be exported (the call made no file) and the Essential
-  Graphics panel is not opened. 63 API members whose signatures Adobe has not published and the 3D material members are
+- Tested on two Beta builds (27.1 build 71, 27.2 build 14). No playback: starting and stopping a preview over the API
+  crashed 27.1 (not tried again on 27.2), so press Space yourself. A .mogrt cannot be exported (the call made no file) and the Essential
+  Graphics panel is not opened. 54 API members whose signatures Adobe has not published and the 3D material members are
   left out; `tests/live/ae_coverage.json` gives every reason.
 
 **Setup**
 
-- Windows only, and tested on one machine with Premiere 27.1 (builds 17 to 72). On the 27.2 Beta (build 3) only the live
-  smoke test has run: 64 checks passed and one failed, the same with 0.8.1: a subclip placed whole has the right
-  length, but its in point reads 0 instead of the subclip's own, so check its picture.
+- Windows only, and tested on one machine: Premiere (Beta) 27.1 (builds 17 to 72) and 27.2 (builds 3 and 14), After Effects
+  (Beta) 27.1 build 71 and 27.2 build 14. On 27.2 one Premiere check of 65 fails, as it did with 0.8.1: a subclip placed
+  whole has the right length, but its in point reads 0 instead of the subclip's own, so check its picture.
 - The `.ccx` package is built and checked offline; installing it has not been tried. Creative Cloud's installer lists
   the released Premiere, not the Beta, so on the Beta the panel is loaded with UXP Developer Tool.
+- `gyro_stabilize` is measured on one Sony camera (ILCE-7CR). DJI Osmo Pocket 3 and Mavic 4 files hold no usable gyro;
+  GoPro and others are not measured. `copy_grade` cannot copy LUTs, Looks, curves or HSL keys (UXP does not give them).
 - Project items that share a name but not their media must be addressed by bin path (`"CN/title.mov"`); the bridge
   refuses to guess.
 
 ## Changelog
 
+- **0.9.1** — **Whole jobs as one command.** `track_blur` hides a face, a plate or a screen and follows it, live in Premiere;
+  `auto_reframe` runs Premiere's Auto Reframe on clips; `sync_clips` lines up cameras or a recorder by their sound;
+  `gyro_stabilize` steadies clips from a Sony camera's own gyro ([Gyroflow](https://github.com/gyroflow/gyroflow), installed
+  separately), keeps only the part that is used and brings full-range S-Log3 to the levels Premiere expects. `in_sequences`
+  makes the same edit in several sequences (an English and a Chinese cut), tried dry in all of them first when the command has a dry run; `copy_grade`
+  puts one sequence's Lumetri sliders on another; `swap_item` replaces an old version of a file in every video clip that uses it (the active
+  sequence, or `--all-sequences`);
+  `ae_place` renders an After Effects comp with alpha and puts it on the Premiere timeline; `deliver` makes the file to hand
+  over (render, loudness, project path out of the metadata, a small copy for a phone) and measures it afterwards.
+  `effect_notes` tells what an effect's parameters mean (Premiere 27.2 Beta or newer). **Exports:** `export_video` takes `--expect-seq`, `--bitrate` and
+  `--media-encoder`; `export_audio` takes `--rate` and `--channels`. **After Effects:** `ae open_project` and `ae new_project`
+  (refused while the open project has unsaved changes), font axes as keys (`text.animate_axis`), masks soft on one side
+  (`feather`), rendering in Media Encoder. **Choosing the tool:** `ATLAS.md` opens with a table from what an editor says,
+  in English and Chinese, to the command; over MCP, After Effects is in the tool list. **Fixed:** After Effects writes
+  that had worked were reported as failed (durations rounded to whole frames, one-sided keys, renamed CC effects); two queued
+  renders onto one file are refused; `replace_clip` keeps a name the editor gave the clip; `create_from_media` keeps its name and bin;
+  Python callers can pin every write to one sequence (`transport.pinned`); the first `ping` after a panel loads knows what
+  the build can do; `ae --project` was refused from `cli/ppro.py`.
 - **0.9.0** — **New name: Video Agent Bridge** (was Premiere Agent Bridge). The repository moved to
   https://github.com/ZeusSheen/video-agent-bridge (GitHub forwards the old address); the zip, `ppro.py`, the plugin ids and
   `%USERPROFILE%\.ppro-agent-bridge` keep their names; new shortcuts take the place of the old ones,

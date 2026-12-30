@@ -57,9 +57,10 @@ shutil, tempfile = (_Lazy(n, n) for n in ("shutil", "tempfile"))
 apiprobe, ccx, framegrid, frames, items, media, panelhash, transcript = (
     _Lazy(f"{__package__}.{n}", n)
     for n in ("apiprobe", "ccx", "framegrid", "frames", "items", "media", "panelhash", "transcript"))
-_editing, _rendercheck, _review, _plan, _replace, _presets, _prfpset = (
-    _Lazy(f"{__package__}.{n}", f"_{n}") for n in ("editing", "rendercheck", "review", "plan", "replace", "presets",
-                                                   "prfpset"))
+_assist, _deliver, _editing, _effectnotes, _gradecopy, _rendercheck, _review, _plan, _replace, _presets, _prfpset, _swap = (
+    _Lazy(f"{__package__}.{n}", f"_{n}") for n in ("assist", "deliver", "editing", "effectnotes", "gradecopy",
+                                                   "rendercheck", "review", "plan", "replace", "presets", "prfpset",
+                                                   "swap"))
 
 MARKER_COLORS = {"green": 0, "red": 1, "purple": 2, "magenta": 2, "orange": 3,
                  "yellow": 4, "white": 5, "blue": 6, "cyan": 7}
@@ -126,6 +127,9 @@ def _sequence(rpc, expect_seq: str | None) -> dict:
 def ping(rpc, *, probe=False) -> dict:
     """Liveness + version/protocol handshake; `compatible` and a `warning` say what to reload or restart."""
     data = rpc("ping", {"probe": True} if probe else {})
+    unknown = [k for k, v in (data.get("capabilities") or {}).items() if v == "unknown"]
+    if not probe and len(unknown) > 3 and not (data.get("stuck") or data.get("denied")):
+        data = rpc("ping", {"probe": True})  # a panel just loaded has looked at nothing yet; it remembers the answers
     data["cliVersion"] = VERSION
     data.setdefault("update", None)  # the broker's update check: {latest, url, published, newer, skipped, checkedAt}
     broker = data.get("brokerVersion")
@@ -133,19 +137,22 @@ def ping(rpc, *, probe=False) -> dict:
     protocol = data.get("protocol") or 1
     denied = data.get("denied")
     warnings = []
+    build = data["build"] if isinstance(data.get("build"), dict) else {}
+    packaged = build.get("packaged") is True  # a .ccx install: nobody has UXP Developer Tool for it
+    reload_it = ("install the panel and the bridge of the same version, with Premiere closed." if packaged else
+                 "reload the Video Agent Bridge panel in UXP Developer Tool.")
     if data.get("version") != VERSION:
-        warnings.append(f"Panel is {data.get('plugin')}, CLI is {VERSION}: "
-                        "reload the Video Agent Bridge panel in UXP Developer Tool.")
+        warnings.append(f"Panel is {data.get('plugin')}, CLI is {VERSION}: {reload_it}")
     elif protocol != spec.protocol():
-        warnings.append(f"Panel speaks protocol {protocol}, CLI {spec.protocol()}: "
-                        "reload the Video Agent Bridge panel in UXP Developer Tool.")
+        warnings.append(f"Panel speaks protocol {protocol}, CLI {spec.protocol()}: {reload_it}")
     if broker != VERSION:
         warnings.append(f"Broker is {broker or 'older than 0.3.3'}, CLI is {VERSION}: "
                         "stop broker.py and start it again.")
     if data.get("stuck"):
         stuck = data["stuck"] if isinstance(data["stuck"], dict) else {}
         warnings.append(f"The panel is stuck on {stuck.get('action')} and refuses everything but ping: "
-                        "save the project, then reload the panel in UXP Developer Tool.")
+                        "save the project, then "
+                        + ("restart Premiere." if packaged else "reload the panel in UXP Developer Tool."))
     if denied:
         reason = denied.get("reason") if isinstance(denied, dict) else None
         if isinstance(denied, dict) and denied.get("match") == "premierepro":  # the host's API module did not load
@@ -169,7 +176,9 @@ def ping(rpc, *, probe=False) -> dict:
             # A panel installed from a .ccx carries a rewritten manifest and build.js (ppro_bridge/ccx.py).
             if data["stale"] and data["codeHash"] in ccx.packaged_code_hashes(PLUGIN_DIR):
                 data["stale"] = False
-            elif data["stale"] and isinstance(data.get("build"), dict) and data["build"].get("packaged") is True:
+            elif data["stale"] and build.get("public") is True:
+                warnings.append("The installed panel's code differs from this bridge's: " + reload_it)
+            elif data["stale"] and packaged:
                 warnings.append("The panel is a .ccx install whose code differs from this checkout's plugin folder: "
                                 "build it again (python scripts/build_ccx.py) and reinstall it with Premiere closed.")
             elif data["stale"]:
@@ -2039,6 +2048,107 @@ def conform_captions(rpc, *, track, srt, offset=0.0, label=None, dry_run=False, 
 
 # ---------------------------------------------------------------- listening report and timeline lint
 
+def _numbers(value, count: int, what: str) -> list[float] | None:
+    """`count` numbers from "0.1,0.2" or a list of numbers."""
+    if value is None:
+        return None
+    try:
+        got = [float(v) for v in (value.split(",") if isinstance(value, str) else value)]
+    except (TypeError, ValueError):
+        got = []
+    if len(got) != count or not all(map(math.isfinite, got)):
+        raise _bad(f"{what} takes {count} numbers separated by commas.")
+    return got
+
+
+def auto_reframe(rpc, *, track, at=None, from_s=None, to_s=None, mode="inside", offset=None, scale=None, wait=60.0,
+                 dry_run=False, label=None, expect_seq=None) -> dict:
+    """Premiere's own Auto Reframe (the picture follows its subject into this sequence's shape) on the clip under `at`
+    or the clips in a range; waits until Premiere has written the keys."""
+    _, idx = _track(track, "video", "auto_reframe works on video tracks (V1, V2, …)")
+    if (at is None) == (from_s is None) or (from_s is not None and to_s is None):
+        raise _bad("Give --at <sec>, or --from <sec> --to <sec>")
+    if mode not in RANGE_MODES:
+        raise _bad(f'mode must be inside or overlap, not "{mode}"')
+    offset = _numbers(offset, 2, "--offset")
+    items.require_command(rpc, "auto_reframe")
+    seq = _sequence(rpc, expect_seq)
+    tol = _half_frame(seq)
+    clips = next((t["items"] for t in rpc("list_items", {"kinds": ["video"]}).get("video", []) if t["index"] == idx), [])
+    clips = [c for c in clips if c.get("start") is not None and c.get("end") is not None]
+    skipped = []
+    if at is not None:
+        clips = [c for c in clips if c["start"] <= at < c["end"]]
+        if not clips:
+            raise BridgeError(f"No clip on V{idx + 1} at {at}s.", code="NOT_FOUND", outcome="not_committed")
+    else:
+        clips = [c for c in clips if c["start"] < to_s - tol and c["end"] > from_s + tol]
+        if mode == "inside":
+            clips, skipped = _split_inside(clips, from_s, to_s, tol)
+        if not clips:
+            raise _none_inside(f"V{idx + 1}", from_s, to_s, skipped)
+    out = _assist.auto_reframe(rpc, idx=idx, clips=clips, seq=seq, offset=offset, scale=scale, wait=wait,
+                               dry_run=dry_run, label=label)
+    return dict(out, notInRange=skipped) if skipped else out
+
+
+def track_blur(rpc, *, track, at, box, from_s=None, to_s=None, amount=30.0, margin=1.1, feather=6.0, on=None,
+               dry_run=False, label=None, expect_seq=None) -> dict:
+    """Blur a face, a number plate or a screen and follow it: `box` is where it is at `at`. A blurred copy of the clip,
+    cropped to a circle that moves with it, goes on a free track above; checked in the program picture."""
+    _, idx = _track(track, "video", "track_blur works on video tracks (V1, V2, …)")
+    on = None if on is None else _track(on, "video", "--on takes a video track")[1]
+    box = _numbers(box, 4, "--box")
+    items.require_command(rpc, "track_blur")
+    return _assist.track_blur(rpc, idx=idx, at=at, box=box, from_s=from_s, to_s=to_s, amount=amount, margin=margin,
+                              feather=feather, on=on, dry_run=dry_run, label=label, seq=_sequence(rpc, expect_seq))
+
+
+def gyro_stabilize(rpc, *, track, at=None, from_s=None, to_s=None, mode="inside", smoothness=0.5, max_zoom=130.0,
+                   gyroflow=None, out_dir=None, bin="Stabilised", handles=None, skip_under=None, dry_run=False, label=None,
+                   expect_seq=None, probe_media=None) -> dict:
+    """Steady the clip under `at`, or the clips in a range, from the camera's own gyro (Sony rtmd): Gyroflow renders a
+    stabilised copy of each camera file beside it, and replace_clip swaps it in, keeping range, effects and keys."""
+    _, idx = _track(track, "video", "gyro_stabilize works on video tracks (V1, V2, …)")
+    if (at is None) == (from_s is None) or (from_s is not None and to_s is None):
+        raise _bad("Give --at <sec>, or --from <sec> --to <sec>")
+    if mode not in RANGE_MODES:
+        raise _bad(f'mode must be inside or overlap, not "{mode}"')
+    if gyroflow:
+        paths.check(gyroflow, what="--gyroflow")
+    if out_dir:
+        paths.check(out_dir, what="--out-dir")
+    items.require_command(rpc, "gyro_stabilize")
+    seq = _sequence(rpc, expect_seq)
+    tol = _half_frame(seq)
+    clips = next((t["items"] for t in rpc("list_items", {"kinds": ["video"]}).get("video", []) if t["index"] == idx), [])
+    clips = [c for c in clips if c.get("start") is not None and c.get("end") is not None]
+    skipped = []
+    if at is not None:
+        clips = [c for c in clips if c["start"] <= at < c["end"]]
+        if not clips:
+            raise BridgeError(f"No clip on V{idx + 1} at {at}s.", code="NOT_FOUND", outcome="not_committed")
+    else:
+        clips = [c for c in clips if c["start"] < to_s - tol and c["end"] > from_s + tol]
+        if mode == "inside":
+            clips, skipped = _split_inside(clips, from_s, to_s, tol)
+        if not clips:
+            raise _none_inside(f"V{idx + 1}", from_s, to_s, skipped)
+    out = _assist.gyro_stabilize(rpc, idx=idx, clips=clips, seq=seq, smoothness=smoothness, max_zoom=max_zoom,
+                                 gyroflow=gyroflow, out_dir=out_dir, bin=bin, dry_run=dry_run, label=label,
+                                 handles=handles, skip_under=skip_under, probe_media=probe_media)
+    return dict(out, notInRange=skipped) if skipped else out
+
+
+def sync_clips(rpc, *, item, at=0.0, vtrack="V1", atrack="A1", dry_run=False, label=None, expect_seq=None) -> dict:
+    """Line up recordings of the same moment (two cameras, a camera and a recorder) by their sound and put them on
+    tracks one above the other; dry_run only measures how far they are apart."""
+    vt = _track(vtrack, "video", "--vtrack takes a video track")[1]
+    at_ = _track(atrack, "audio", "--atrack takes an audio track (A1, A2, …)")[1]
+    return _assist.sync_clips(rpc, refs=_as_list(item), at=at, vtrack=vt, atrack=at_, place=not dry_run, label=label,
+                              seq=_sequence(rpc, expect_seq) if expect_seq or not dry_run else None)
+
+
 def _audio_tracks(track) -> tuple:
     labels = []
     for t in _as_list(track) or ["A1"]:
@@ -2078,10 +2188,200 @@ def lint_timeline(rpc, *, sliver=0.5, min_gap_frames=1) -> dict:
     return _review.lint_sequence(rpc, sliver=sliver, min_gap_frames=min_gap_frames)
 
 
-def export_audio(rpc, *, output, track=None, render=False, preset=None) -> dict:
-    """The sequence's audio as a mono WAV for analysis: a shadow mix of the source files of `track` (default A1;
-    no render), or with render=True Premiere's own mix rendered with its WAV preset (export_sequence)."""
-    return _review.export_audio(rpc, output=output, tracks=_audio_tracks(track), render=render, preset=preset)
+def export_audio(rpc, *, output, track=None, render=False, preset=None, rate=None, channels=1) -> dict:
+    """The sequence's audio as a WAV: a shadow mix of the source files of `track` (default A1; no render), or with
+    render=True Premiere's own mix rendered with its WAV preset (export_sequence). 16 kHz mono for analysis unless
+    `rate` / `channels` ask for more (48000 and 2: a mix to listen to or hand over; channels need `render`)."""
+    return _review.export_audio(rpc, output=output, tracks=_audio_tracks(track), render=render, preset=preset, rate=rate,
+                                channels=channels)
+
+
+# ---------------------------------------------------------------- several sequences: grade, new versions, the same command
+
+def _go_to(rpc, name: str) -> None:
+    if rpc("get_sequence").get("name") != name:
+        set_active_sequence(rpc, name=name)
+
+
+def _restore_point(rpc) -> str | None:
+    return (clone_sequence(rpc).get("clone") or {}).get("name")
+
+
+def copy_grade(rpc, *, from_seq, to_seq, track=None, dry_run=False, label=None) -> dict:
+    """The Lumetri sliders of the clips in one sequence onto the same footage in another (the English and the Chinese
+    cut), matched by media file and source range. Curves, LUT and Look names and HSL keys cannot be set over UXP: they
+    are named in `notCopied`. Makes a restore point of the target first."""
+    tracks = [_track(t, "video", "copy_grade works on video tracks (V1, V2, …)")[1] for t in _as_list(track) or []]
+    items.require_command(rpc, "copy_grade")
+    return _gradecopy.copy_grade(rpc, from_seq=from_seq, to_seq=to_seq, tracks=tracks or None, dry_run=dry_run,
+                                 label=label, activate=_go_to, restore=_restore_point)
+
+
+def _swap_sequences(rpc, seq, all_sequences: bool) -> list | None:
+    if all_sequences:
+        return [s["name"] for s in list_sequences(rpc).get("sequences", []) if not s.get("restorePoint")]
+    return _as_list(seq)
+
+
+def swap_item(rpc, *, old, new=None, new_file=None, bin=None, seq=None, all_sequences=False, track=None, remove_old=False,
+              no_restore_point=False, dry_run=False, label=None, probe_media=None) -> dict:
+    """A new version of a graphic, a caption movie or a render in place of the old one, in every piece it was cut into and
+    in every sequence named (default: the active one; all_sequences: all but the restore points). `new_file` is imported
+    first. Each piece is a replace_clip (range, effects, keyframes and its own name kept); remove_old takes the old item
+    out of the project; a restore point would keep using it, so that goes with no_restore_point (undo still works)."""
+    if remove_old and not no_restore_point:
+        raise _bad("--remove-old needs --no-restore-point: the restore point of each sequence would still use the old "
+                   "item, so Premiere's project keeps it. Undo still takes every swap back.")
+    if (new is None) == (new_file is None):
+        raise _bad("Give --new (an item of the project) or --new-file (a file to import), not both.")
+    if seq and all_sequences:
+        raise _bad("--seq and --all-sequences do not go together.")
+    if new_file is not None:
+        paths.check(new_file, what="--new-file")
+    tracks = [_track(t, "video", "swap_item works on video tracks (V1, V2, …)")[1] for t in _as_list(track) or []]
+    probe = probe_media or media.probe_media
+    items.require_command(rpc, "swap_item")
+    before = items.resolve_item(old, rpc=rpc)
+    imported = None
+    if new_file is not None:
+        file = paths.resolved(paths.check(new_file, what="--new-file"))
+        if not file.is_file():
+            raise BridgeError(f"No file at {file}", code="FILE_NOT_FOUND", outcome="not_committed")
+        same = os.path.normcase(str(file))
+        known = next((i for i in rpc("list_project_items").get("items", [])
+                      if i.get("mediaPath") and os.path.normcase(str(i["mediaPath"])) == same), None)
+        if known is None and dry_run:
+            after = {"name": file.name, "bin": bin or "", "mediaPath": str(file)}
+        elif known is None:
+            import_media(rpc, path=str(file), bin=bin or (before.get("bin") or None), probe_media=probe)
+            known = next((i for i in rpc("list_project_items").get("items", [])
+                          if i.get("mediaPath") and os.path.normcase(str(i["mediaPath"])) == same), None)
+            if known is None:
+                raise BridgeError(f"{file.name} was imported but is not in the project's list.", code="VERIFY_FAILED",
+                                  outcome="unknown")
+            imported = items.item_ref(known)
+        after = known or after
+    else:
+        after = items.resolve_item(new, rpc=rpc)
+    if after.get("duration") is None and after.get("mediaPath"):
+        after = dict(after, duration=(probe(after["mediaPath"]) or {}).get("duration"))
+    names = _swap_sequences(rpc, seq, all_sequences)
+
+    def replace(rpc, label_, at, ref, undo):
+        replace_clip(rpc, track=label_, at=at, with_item=ref, label=undo, probe_media=probe)
+
+    try:
+        out = _swap.swap_item(rpc, old=before, new=after, sequences=names, tracks=tracks or None, remove_old=remove_old,
+                              dry_run=dry_run, label=label, activate=_go_to, replace=replace,
+                              restore=(lambda rpc: None) if no_restore_point else _restore_point,
+                              remove_from_project=lambda rpc, ref: remove_project_items(rpc, item=ref))
+    except BridgeError as e:
+        if imported:
+            e.data = dict(e.data or {}, imported=imported)
+            if e.outcome == "not_committed":
+                e.outcome = "partial"
+        raise
+    return dict(out, imported=imported)
+
+
+def in_sequences(rpc, *, seq, run, dry_run=False, no_restore_point=False) -> dict:
+    """The same command in several sequences, one after the other: tried in all of them first, then run, with a restore
+    point of each. `run` is a command line as this CLI takes it."""
+    from . import multiseq
+    return multiseq.in_sequences(rpc, names=_as_list(seq), text=run, dry_run=dry_run,
+                                 restore_points=not no_restore_point, activate=_go_to, restore=_restore_point,
+                                 call=lambda name, rpc, kwargs: globals()[name](rpc, **kwargs))
+
+
+def ae_place(rpc, *, comp, output, template=None, replace=None, at=None, track=None, seq=None, all_sequences=False,
+             remove_old=False, no_restore_point=False, bin=None, timeout=1800.0, expect_seq=None, label=None, sleep=time.sleep,
+             probe_media=None) -> dict:
+    """An After Effects comp rendered and put into Premiere in one go: `replace` swaps it in for an old version
+    everywhere it was cut in (swap_item), `at` + `track` places it (insert_clip, picture only), neither only imports it.
+    What Premiere would refuse is refused before the render."""
+    from . import ae_place as _place
+    out = _place.check(output=output, replace=replace, at=at, track=track, seq=seq, all_sequences=all_sequences,
+                       remove_old=remove_old, no_restore_point=no_restore_point)
+    probe = probe_media or media.probe_media
+    items.require_command(rpc, "ae_place")
+    if expect_seq:
+        _sequence(rpc, expect_seq)
+    vtrack = None
+    if track is not None:
+        vtrack = _track(track, "video", "ae_place puts the render on a video track (V1, V2, …)")[1]
+    if replace:
+        planned = {"name": out.name, "bin": bin or "", "mediaPath": str(out),
+                   "duration": _place.find_comp(rpc, comp).get("durationSeconds")}
+        _swap.swap_item(rpc, old=items.resolve_item(replace, rpc=rpc), new=planned, dry_run=True, activate=_go_to,
+                        sequences=_swap_sequences(rpc, seq, all_sequences), replace=None, restore=None,
+                        remove_from_project=None)
+    done = _place.render(rpc, comp=comp, output=out, template=template, timeout=timeout, sleep=sleep, probe=probe)
+    try:
+        if replace:
+            done["swap"] = swap_item(rpc, old=replace, new_file=str(out), bin=bin, seq=seq, all_sequences=all_sequences,
+                                     remove_old=remove_old, no_restore_point=no_restore_point, label=label,
+                                     probe_media=probe)
+        else:
+            done["imported"] = import_media(rpc, path=str(out), bin=bin, probe_media=probe)
+            if at is not None:
+                item = next(i for i in rpc("list_project_items").get("items", []) if i.get("mediaPath")
+                            and os.path.normcase(str(i["mediaPath"])) == os.path.normcase(str(out)))
+                done["placed"] = insert_clip(rpc, item=items.item_ref(item), at=at, vtrack=vtrack, video_only=True,
+                                             label=label or f"Agent: place {out.name}")
+    except BridgeError as e:
+        e.data = dict(e.data or {}, rendered=str(out))
+        e.hint = f"{e.hint or ''} The render is done and kept: {out}".strip()
+        raise
+    return done
+
+
+DELIVER_PRESET = "00 - Match Source - High bitrate"
+
+
+def deliver(rpc, *, output, file=None, preset=None, bitrate=None, lufs=-14.0, no_loudness=False, true_peak=-1.0,
+            keep_metadata=False, phone=False, phone_mb=30.0, expect_seq=None, overwrite=False, dry_run=False,
+            stall_seconds=180.0, poll=2.0, sleep=time.sleep, probe_media=None) -> dict:
+    """The finished file in one go: the active sequence rendered (export_video), its sound brought to `lufs` with the
+    picture copied bit for bit, Premiere's metadata (project path, file names) taken out, length and frames checked, and
+    with `phone` a copy under `phone_mb` beside it. `file` finishes a file that is rendered already; Premiere is not
+    asked anything then."""
+    out = paths.resolved(paths.check(output, what="--output"))
+    small = out.with_name(f"{out.stem}_phone.mp4") if phone else None
+    for f in (out, small):
+        if f is not None and f.exists() and not overwrite:
+            raise BridgeError(f"{f} already exists: pass --overwrite to replace it. Nothing was rendered.",
+                              code="CONFIRM_REQUIRED", outcome="not_committed", data={"output": str(f)})
+    if file and (preset or bitrate or expect_seq):
+        raise _bad("--file is rendered already: --preset, --bitrate and --expect-seq do not go with it.")
+    src, rendered = None, None
+    if file:
+        src = paths.resolved(paths.check(file, what="--file"))
+        if not src.is_file():
+            raise BridgeError(f"No file at {src}", code="FILE_NOT_FOUND", outcome="not_committed")
+    raw = src or out.with_name(f"{out.stem}.premiere-render{out.suffix}")
+    plan = {"dryRun": bool(dry_run), "output": str(out), "loudness": None if no_loudness else lufs,
+            "metadata": "kept" if keep_metadata else "stripped", "phone": str(small) if small else None}
+    if src is None:
+        rendered = export_video(rpc, preset=preset or DELIVER_PRESET, output=str(raw), overwrite=True, dry_run=dry_run,
+                                bitrate=bitrate, expect_seq=expect_seq, stall_seconds=stall_seconds, poll=poll,
+                                sleep=sleep, probe_media=probe_media)
+        plan["render"] = {k: rendered.get(k) for k in ("sequence", "preset", "bitrateMbps", "measuredMbps", "checks",
+                                                       "verified", "warnings") if rendered.get(k) is not None}
+    if dry_run:
+        return plan
+    try:
+        done = _deliver.finish(str(raw), str(out), lufs=None if no_loudness else lufs, true_peak=true_peak,
+                               strip_metadata=not keep_metadata, phone=str(small) if small else None, phone_mb=phone_mb,
+                               overwrite=overwrite, probe=probe_media)
+    except BridgeError as e:
+        if src is None:
+            e.data = dict(e.data or {}, render=str(raw))
+            e.hint = f"{e.hint or ''} Premiere's render is kept: {raw} (deliver --file finishes it).".strip()
+        raise
+    if src is None:
+        raw.unlink(missing_ok=True)
+        done.pop("source", None)
+    return dict(plan, **done)
 
 
 # ---------------------------------------------------------------- export: presets and video renders, effect lists
@@ -2212,6 +2512,8 @@ def _render_result(plan: dict, out: Path, reply: dict, started: float, seq: dict
         raise BridgeError(f"Premiere reported the render done, but no new file is at {out}.", code="EXPORT_FAILED",
                           outcome="not_committed", data=dict(plan, reply=reply))
     checks, problems = probed or _presets.check_render((probe_media or media.probe_media)(str(got)), seq, info)
+    if plan.get("bitrateMbps"):
+        plan = dict(plan, measuredMbps=media.video_bitrate(str(got)))
     return dict(plan, exported=True, output=str(got), renderSeconds=seconds, bytes=got.stat().st_size, checks=checks,
                 verified=bool(checks) and all(c["ok"] for c in checks.values()), warnings=warnings + problems)
 
@@ -2295,8 +2597,40 @@ def _resume_export(rpc, job_id, *, preset, output, format, detach, stall_seconds
                        sleep=sleep, probe_media=probe_media)
 
 
+def _source_bitrate(rpc) -> float:
+    """The picture bitrate (Mbps) of the footage on V1, weighted by how long each file is on screen."""
+    clips = next((t["items"] for t in rpc("list_items", {"kinds": ["video"]}).get("video", []) if t["index"] == 0), [])
+    length = {}
+    for c in clips:
+        if c.get("mediaPath") and c.get("start") is not None and c.get("end") is not None:
+            length[c["mediaPath"]] = length.get(c["mediaPath"], 0) + c["end"] - c["start"]
+    rates = [(media.video_bitrate(p), t) for p, t in length.items()]
+    known = [(r, t) for r, t in rates if r]
+    if not known:
+        raise BridgeError("--bitrate source: no footage on V1 has a bitrate ffprobe can read. Give a number.",
+                          code="NO_MEDIA", outcome="not_committed")
+    return round(sum(r * t for r, t in known) / sum(t for _, t in known), 2)
+
+
+def _to_media_encoder(rpc, plan: dict, info: dict, out: Path, start: bool, warnings: list, label="Agent: queue render") -> dict:
+    """The active sequence to Adobe Media Encoder (export.encode_item on its own project item)."""
+    ops = [{"op": "export.launch_encoder"},
+           {"op": "export.encode_item", "item": plan["sequence"]["name"], "presetPath": info["path"], "outputPath": str(out)}]
+    if start:
+        ops.append({"op": "export.batch_start"})
+    reply = rpc("apply_ops", {"ops": ops, "undoLabel": label})
+    bad = [r for r in reply.get("results") or [] if r.get("ok") is False]
+    if bad:
+        raise BridgeError(f"Media Encoder did not take the sequence: {bad[0].get('error') or bad[0]}", code="EXPORT_FAILED",
+                          outcome="partial", data=dict(plan, results=reply.get("results")))
+    return dict(plan, mediaEncoder="start" if start else "queue", queued=True, exported=False, warnings=warnings,
+                hint="Media Encoder renders it on its own time: look for the file (it writes .aac / .m4v parts beside it "
+                     "first), or read AMEEncodingLog.txt in Documents/Adobe/Adobe Media Encoder.")
+
+
 def export_video(rpc, *, preset=None, output=None, format=None, overwrite=False, dry_run=False, job=None, detach=False,
-                 stall_seconds=180.0, poll=2.0, sleep=time.sleep, probe_media=None) -> dict:
+                 stall_seconds=180.0, bitrate=None, media_encoder=None, expect_seq=None, poll=2.0, sleep=time.sleep,
+                 probe_media=None) -> dict:
     """Render the active sequence with an encoder preset inside Premiere (export_sequence; the project does not change)
     and check the file with ffprobe: frame size, frame rate and length (one frame of slack) against the sequence. A
     mismatch is a warning, not a failure (a 16:9 preset letterboxes a vertical sequence: "High Quality 1080 HD" made
@@ -2340,8 +2674,17 @@ def export_video(rpc, *, preset=None, output=None, format=None, overwrite=False,
         # initialize export!", the message a broken preset gives too (measured 3 Nov 2026)
         raise BridgeError(f"{out} is read-only, so Premiere cannot replace it. Nothing was rendered.",
                           code="BAD_PARAMS", outcome="not_committed", data={"output": str(out)})
-    seq = rpc("get_sequence")
+    seq = _sequence(rpc, expect_seq)
+    if bitrate is not None:
+        try:
+            mbps = _source_bitrate(rpc) if str(bitrate).strip().lower() == "source" else float(bitrate)
+        except ValueError:
+            raise _bad('--bitrate takes a number in Mbps, or "source".') from None
+        from . import update
+        info = _presets.with_bitrate(info, mbps, update.settings_dir() / "presets")
     as_job = items.has_feature(rpc("ping"), "exportJobs")
+    if media_encoder and (detach or info["kind"] != "video"):
+        raise _bad("--media-encoder takes a video preset and does not go with --detach.")
     plan = {"dryRun": bool(dry_run),
             "preset": {k: info[k] for k in ("name", "title", "format", "kind", "source", "path")},
             "output": str(out),
@@ -2356,10 +2699,14 @@ def export_video(rpc, *, preset=None, output=None, format=None, overwrite=False,
         raise BridgeError("--detach needs export jobs (feature exportJobs), which the loaded panel lacks: Reload the "
                           "current panel in UXP Developer Tool. Nothing was rendered.", code="PANEL_OUTDATED",
                           outcome="not_committed", data={"missingFeature": "exportJobs"})
+    if bitrate is not None:
+        plan["bitrateMbps"] = info["bitrateMbps"]
     if dry_run:
         return dict(plan, warnings=warnings)
     out.parent.mkdir(parents=True, exist_ok=True)
     started = time.time()
+    if media_encoder:
+        return _to_media_encoder(rpc, plan, info, out, media_encoder == "start", warnings)
     if as_job:
         start = rpc("export_sequence", {"outputPath": str(out), "presetPath": info["path"], "wait": False})
         job = {"jobId": start["jobId"], "state": start.get("state"), "outputPath": start.get("outputPath"),
@@ -2704,6 +3051,12 @@ def _add_audio_effect(rpc, idx, at, name, dry_run, label) -> dict:
         raise BridgeError("The effect was appended but the chain reads back differently (see data).",
                           code="VERIFY_FAILED", outcome="committed", data=result)
     return result
+
+
+def effect_notes(rpc, *, effect=None, search=None, lang="en_US") -> dict:
+    """What an effect's parameters mean, their scale and useful range: Adobe's own notes, read from the installed Premiere
+    (27.2 Beta or newer); no panel needed. Without `effect` or `search`: the effects that have notes."""
+    return _effectnotes.effect_notes(effect=effect, search=search, lang=lang)
 
 
 def list_effect_presets(rpc, *, file=None, search=None, locale=None) -> dict:

@@ -476,6 +476,7 @@ class BrokerTest(Folder):
 
         registered, bad, ping, refused, skipped = asyncio.run(go())
         self.assertEqual(registered["event"], "registered")
+        self.assertEqual(Path(registered["folder"]), Path(__file__).resolve().parent.parent)  # for the first-run prompt of a panel without launcher.js
         want = {"latest": "9.9.9", "url": REL + "tag/v9.9.9", "published": "2026-11-20T03:08:36Z", "newer": True,
                 "skipped": False}
         self.assertEqual({k: registered["update"][k] for k in want}, want)

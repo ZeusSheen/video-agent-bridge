@@ -68,13 +68,16 @@ class AtlasIsGenerated(unittest.TestCase):
         description = front.split("description: ", 1)[1]
         self.assertNotIn("\n", description)
         self.assertNotIn(": ", description)  # one plain YAML scalar
-        for word in ("ambitious", "impossible", "what the bridge can do"):
+        for word in ("ambitious", "impossible", "what the bridge can do", "in the middle of a job", "After Effects"):
             self.assertIn(word, description)
 
     def test_size_and_sections(self):
         text = atlas_text()
-        self.assertLess(text.count("\n"), 650)
-        positions = [text.index(h) for h in ("## The tree", "## How pieces combine", "## Imagine",
+        self.assertLess(text.count("\n"), 700)
+        positions = [text.index(h) for h in ("## Start here: route the request", "### Six places a result can be made",
+                                            "### The tests, in order", "### Habits to resist",
+                                            "### What the editor says", "### Recipes that cross a border",
+                                            "## The tree", "## After Effects", "## How pieces combine", "## Imagine",
                                             "## Limits worth knowing")]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("\r", text)
@@ -118,6 +121,60 @@ class TreeCoversTheSpec(unittest.TestCase):
             m = LEAF.search(line)
             if m:
                 self.assertEqual(m.group(1) in "⚠✗", line.rstrip().endswith("]"), line)
+
+
+class RoutesAreReal(unittest.TestCase):
+    """The routing section: it comes before the tree, every name in it exists, and After Effects is listed in full."""
+
+    def test_the_routing_section_comes_first_and_is_short_enough_to_read(self):
+        text = atlas_text()
+        head = text.split("## The tree", 1)[0]
+        self.assertLess(head.count("\n"), 282)  # a look-up: the rule, the places, the tests, the table, the recipes
+        # (280 until 21 Dec 2026; the gyro_stabilize route needed two lines)
+        flat = " ".join(head.split())
+        for words in ("The editor's word wins", "Small things go straight through", "say one plain sentence to the editor",
+                      "Stop and wait only when all three hold", "The sentence travels"):
+            self.assertIn(words, flat)
+        self.assertNotIn("Routes: <A>", head)  # a line for the editor, not a ritual on every request
+        for key, *_ in ba.PLACES:
+            self.assertIn(f"- **{key} - ", head)
+
+    def test_every_route_names_real_commands(self):
+        spec = ba.load_spec(REPO)
+        ae = ba.load_ae(REPO)
+        premiere = set(ba.name_index(spec))
+        after_effects = ae["ops"] | ae["reads"] | ae["verbs"]
+        seen = 0
+        for _family, rows in ba.ROUTES:
+            for says, zh, _route, moves, _note in rows:
+                self.assertTrue(zh and moves, says)
+                for n in moves:
+                    seen += 1
+                    self.assertIn(n[3:] if n.startswith("ae:") else n, after_effects if n.startswith("ae:") else premiere, says)
+        self.assertGreater(seen, 100)
+        self.assertGreaterEqual(sum(len(rows) for _f, rows in ba.ROUTES), 35)
+
+    def test_build_refuses_a_route_with_an_invented_or_switched_off_command(self):
+        saved = ba.ROUTES
+        for move, word in (("make_it_pretty", "is not an action"), ("ae:layer.add_magic", "not an After Effects"),
+                           ("selection.set", "is ✗")):
+            ba.ROUTES = saved + (("Test", (("A test request", "测试", "P", [move], ""),)),)
+            try:
+                with self.assertRaises(ba.AtlasError) as e:
+                    ba.render(REPO)
+                self.assertIn(word, str(e.exception))
+            finally:
+                ba.ROUTES = saved
+
+    def test_after_effects_is_listed_in_full(self):
+        text = atlas_text()
+        section = text.split("## After Effects", 1)[1].split("## How pieces combine", 1)[0]
+        ae = ba.load_ae(REPO)
+        listed = set(re.findall(r"`([a-z_]+\.[a-z_]+|[a-z_]+)`", section))
+        self.assertLessEqual(ae["ops"] | ae["reads"], listed)
+        self.assertIn(f"({len(ae['ops'])} ops", section)
+        tree = text.split("## The tree", 1)[1].split("## After Effects", 1)[0]
+        self.assertRegex(tree, r"✓ action ae\s")  # no longer the one leaf marked not yet live
 
 
 class ImagineNamesAreReal(unittest.TestCase):

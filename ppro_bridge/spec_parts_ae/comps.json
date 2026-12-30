@@ -40,7 +40,7 @@
     }
    },
    "readBack": "a comp with that name that was not there before: id, size, duration, frame rate",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "comp.set": {
    "doc": "Set a composition's settings; enum-free (renderer: one of the comp's renderers).",
@@ -187,7 +187,7 @@
     }
    },
    "readBack": "every setting given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "comp.duplicate": {
    "doc": "Duplicate a composition (CompItem#duplicate).",
@@ -203,7 +203,7 @@
     }
    },
    "readBack": "the new comp (another id)",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   }
  },
  "query": {

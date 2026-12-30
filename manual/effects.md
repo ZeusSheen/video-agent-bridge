@@ -121,6 +121,18 @@ changed) when it is not there. `--dry-run` first: it says what would go, and
   of the clip — its body value, past any fade — in the same step. Audio params are
   animated by default: "no keyframes" there means no keys, not the stopwatch.
 
+## What a parameter means (`effect_notes`)
+
+    python ppro.py effect_notes --effect "Drop Shadow"          also 投影, or the match name "AE.ADBE Drop Shadow"
+    python ppro.py effect_notes --search feather                every parameter whose name or note holds the word
+    python ppro.py effect_notes                                 the effects that have notes
+
+Before setting an unfamiliar effect: scale, direction and useful range of each parameter (a drop shadow's opacity is 0 to
+255, not percent). These are Adobe's own notes for about 50 of Premiere's effects (Lumetri, Transform, Ultra Key, Track
+Matte Key, Auto Reframe, Warp ...), read from the running Premiere (27.2 Beta or newer). They name parameters in English;
+`inspect_items` gives the index and the name in Premiere's language. Use them, do not copy them into files. An effect
+without notes: set one value, look at a frame.
+
 ## Effect presets (`list_effect_presets`, `apply_preset`)
 
 Premiere's effect presets (`.prfpset`: Factory Presets — PiP moves, blurs, bevels —,

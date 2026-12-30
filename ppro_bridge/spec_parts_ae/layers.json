@@ -40,7 +40,7 @@
     }
    },
    "readBack": "the comp's top layer: its name, and the solid source's colour",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -67,7 +67,7 @@
     }
    },
    "readBack": "the comp's top layer: a text layer whose source text is that text",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -97,7 +97,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -123,7 +123,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -159,7 +159,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -195,7 +195,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -235,7 +235,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -265,7 +265,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -304,7 +304,7 @@
     }
    },
    "readBack": "the new layer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -340,7 +340,7 @@
     }
    },
    "readBack": "the new layer's source is that item",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "comp",
@@ -370,7 +370,7 @@
     }
    },
    "readBack": "the new comp with as many layers",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "layer.duplicate": {
    "doc": "Duplicate a layer (Layer#duplicate).",
@@ -402,7 +402,7 @@
     }
    },
    "readBack": "a new layer (another id)",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -437,7 +437,7 @@
     }
    },
    "readBack": "the layer id is gone",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -490,7 +490,7 @@
     }
    },
    "readBack": "its index",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -530,7 +530,7 @@
     }
    },
    "readBack": "the other comp's top layer has its name",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -570,7 +570,7 @@
     }
    },
    "readBack": "both halves' in / out",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -615,7 +615,7 @@
     }
    },
    "readBack": "its parent's id",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -666,7 +666,7 @@
     }
    },
    "readBack": "trackMatteType (and matte id)",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -710,7 +710,7 @@
     }
    },
    "readBack": "its source id",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",
@@ -961,7 +961,7 @@
     }
    },
    "readBack": "every property given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "requireOneOf": [
     [
      "layerId",

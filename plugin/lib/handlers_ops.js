@@ -896,6 +896,11 @@ module.exports = function (deps) {
           ctx.sideEffect();
           await p.run();
           completed.push(p.index);
+          // a direct op's follow-up (Premiere's rename of the sequence it made): its actions built inside the lock
+          if (typeof p.followUp === "function") {
+            const build = await p.followUp();
+            if (build) core.runTransaction(env.project, `${label}: ${p.op}, follow-up`, build, ctx);
+          }
         } catch (e) {
           const opts = { data: { completed, undoLabel: label } };
           if (completed.length) opts.outcome = "partial";
@@ -937,9 +942,18 @@ module.exports = function (deps) {
       }
       out.verified = out.results.every((r) => r.verified);
       if (!out.verified) {
-        const off = out.results.filter((r) => !r.verified).map((r) => `ops[${r.index}] ${r.op}`);
-        throw new BridgeError("VERIFY_FAILED", `${off.join(", ")} did not read back as asked (results[].readBack). ` +
-          `The ops committed as "${label}": look before retrying (Edit > Undo takes the step back).`,
+        const bad = out.results.filter((r) => !r.verified);
+        const off = bad.map((r) => `ops[${r.index}] ${r.op}`);
+        // a direct op is not an undo step: Edit > Undo cannot take it back, so the message says what is there now
+        const direct = bad.filter((r) => planned[r.index].direct);
+        let undo = `The ops committed as "${label}": look before retrying (Edit > Undo takes the step back).`;
+        if (direct.length) {
+          const now = direct.map((r) => `${r.op} reads ${JSON.stringify(r.readBack).slice(0, 300)}`).join("; ");
+          undo = (bad.length > direct.length ? `The undoable ops committed as "${label}" (Edit > Undo takes that step back). ` : "") +
+            `Edit > Undo does not take back ${direct.map((r) => r.op).join(", ")}: it is not an undo step. ` +
+            `What is there now: ${now}. Look before retrying.`;
+        }
+        throw new BridgeError("VERIFY_FAILED", `${off.join(", ")} did not read back as asked (results[].readBack). ${undo}`,
           { outcome: "committed", data: out });
       }
       return out;

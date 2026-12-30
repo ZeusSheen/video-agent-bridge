@@ -4,7 +4,8 @@
  * markerProperty, a layer's "ADBE Marker"), addressed by time; a MarkerValue is built with new MarkerValue(comment)
  * (1-6 args, measured). Guides take a GuideOptions. Rendering never blocks After Effects: rq.render starts
  * RenderQueue#renderAsync (a DeferredCall) as a job that render_status reports; the blocking RenderQueue#render is
- * not offered.
+ * not offered. With mediaEncoder the QUEUED items go to Adobe Media Encoder (RenderQueue#queueInAME, 27.2x6): it returns
+ * at once, starts Media Encoder when it is closed (about 30 s), and each item turns UNQUEUED when Media Encoder has it.
  * Factory module: module.exports = function (deps, shared) -> { ops, queries }
  */
 module.exports = function (deps, shared) {
@@ -307,8 +308,11 @@ module.exports = function (deps, shared) {
     const rq = p.renderQueue;
     if (tryRead(() => rq.rendering)) throw new BridgeError("EXPORT_RUNNING", "After Effects is rendering already (render_status).");
     const queued = [];
+    // an item with render off (a resume item ae.render_stop set aside) is not rendered, so it is not counted either
     for (let i = 1; i <= (tryRead(() => rq.numItems) || 0); i++) {
-      if (enumName("RQItemStatus", tryRead(() => rq.item(i).status)) === "QUEUED") queued.push(i);
+      if (enumName("RQItemStatus", tryRead(() => rq.item(i).status)) === "QUEUED" && tryRead(() => rq.item(i).render) !== false) {
+        queued.push(i);
+      }
     }
     if (!queued.length) throw new BridgeError("PRECONDITION_FAILED", "No render queue item is QUEUED (rq.add, then rq.set render: true).");
     // renderAsync renders every QUEUED item, the user's too: the caller names the items it expects, exactly
@@ -323,10 +327,20 @@ module.exports = function (deps, shared) {
       for (let k = 1; k <= (tryRead(() => it.numOutputModules) || 0); k++) {
         const f = tryRead(() => (it.outputModule(k).file ? String(it.outputModule(k).file) : null));
         if (!f) throw new BridgeError("PRECONDITION_FAILED", `Item ${i} output module ${k} has no file (om.set_file).`);
-        if (await entryKind(f)) throw new BridgeError("PRECONDITION_FAILED", `Item ${i} would overwrite ${f}: set another file (om.set_file) or remove that one first.`);
+        if (!params.mediaEncoder && await entryKind(f)) throw new BridgeError("PRECONDITION_FAILED", `Item ${i} would overwrite ${f}: set another file (om.set_file) or remove that one first.`);
         files.push(f);
       }
     }
+    // two QUEUED output modules on one path raise After Effects' overwrite dialog when the second one is reached
+    const seenPaths = new Set();
+    for (const f of files) {
+      const key = String(f).replace(/\\/g, "/").toLowerCase();
+      if (seenPaths.has(key)) {
+        throw new BridgeError("PRECONDITION_FAILED", `Two QUEUED output modules write ${f}: set another file (om.set_file) on one of them.`);
+      }
+      seenPaths.add(key);
+    }
+    if (params.mediaEncoder) return toMediaEncoder(rq, queued, files, params.mediaEncoder === "start");
     if (typeof rq.renderAsync !== "function") throw new BridgeError("UNSUPPORTED", "RenderQueue#renderAsync is not available on this build.");
     const job = { jobId: `ae-render-${Date.now().toString(36)}`, state: "running", started: Date.now(), ended: null, error: null, items: queued, files };
     jobs.push(job);
@@ -336,19 +350,48 @@ module.exports = function (deps, shared) {
     return { jobId: job.jobId, started: true, items: queued, files, state: job.state };
   }
 
+  function toMediaEncoder(rq, queued, files, start) {
+    // queueInAME does nothing, silently, when no item can be queued
+    if (!tryRead(() => rq.canQueueInAME)) throw new BridgeError("PRECONDITION_FAILED", "After Effects cannot queue these items in Media Encoder (canQueueInAME is false).");
+    try { rq.queueInAME(start); } catch (e) { throw new BridgeError("EXPORT_FAILED", `queueInAME failed: ${core.errorMessage(e)}`); }
+    const job = { jobId: `ae-ame-${Date.now().toString(36)}`, state: "handing over", started: Date.now(), ended: null, error: null, items: queued, files, mediaEncoder: true };
+    jobs.push(job);
+    return { jobId: job.jobId, started: start, items: queued, files, state: job.state };
+  }
+
   /* ae.render_stop: stop the render under way (RenderQueue#stopRendering). An item it stops ends USER_STOPPED, or goes
    * back to QUEUED when its first frames were still being made: the job is "stopped" either way. */
   async function renderStop() {
     const rq = project().renderQueue;
     if (!tryRead(() => rq.rendering)) throw new BridgeError("PRECONDITION_FAILED", "After Effects is not rendering.");
-    for (const job of jobs) if (job.state === "running") job.stopRequested = true;
+    // After a stop After Effects adds a QUEUED item for the rest of the comp: counted before, found after
+    const countBefore = tryRead(() => rq.numItems) || 0;
+    const compOf = (i) => { const c = tryRead(() => rq.item(i).comp); return c ? `${tryRead(() => c.id)}|${tryRead(() => c.name)}` : null; };
+    const underWay = new Set();
+    for (const job of jobs) {
+      if (job.state !== "running") continue;
+      job.stopRequested = true;
+      for (const i of job.items) { const key = compOf(i); if (key !== null) underWay.add(key); }
+    }
     rq.stopRendering();
     // stopRendering returns at once; the queue stops after the frame in progress (measured 0.2 - 1.9 s)
     const until = Date.now() + STOP_WAIT_MS;
     while (tryRead(() => rq.rendering) && Date.now() < until) await core.sleep(50);
+    // the resume items: added by the stop, still QUEUED, of a comp a stopped job rendered. They are kept, not removed,
+    // so the next ae.render does not render them: render = false.
+    const resumeItems = [];
+    const countAfter = tryRead(() => rq.numItems) || 0;
+    for (let i = countBefore + 1; i <= countAfter; i++) {
+      const it = rq.item(i);
+      if (enumName("RQItemStatus", tryRead(() => it.status)) !== "QUEUED" || !underWay.has(compOf(i))) continue;
+      const entry = { index: i, comp: tryRead(() => it.comp && it.comp.name) };
+      try { it.render = false; } catch (e) { entry.error = core.errorMessage(e); }
+      entry.render = tryRead(() => it.render);
+      resumeItems.push(entry);
+    }
     settle(rq);
     const rendering = tryRead(() => rq.rendering);
-    return { stopped: !rendering, rendering, jobs: jobs.slice(-5).map(jobView) };
+    return { stopped: !rendering, rendering, jobs: jobs.slice(-5).map(jobView), resumeItems };
   }
 
   /* ae.render_pause: pause or resume the render under way (RenderQueue#pauseRendering). */
@@ -362,6 +405,11 @@ module.exports = function (deps, shared) {
   /* A running job ends when the queue stops rendering: done if its items are DONE, stopped if ae.render_stop
    * or the user stopped it, else failed. An item left QUEUED renders with the next ae.render (or rq.set render: false). */
   function settle(rq) {
+    for (const job of jobs) {
+      if (job.state !== "handing over") continue;
+      job.statuses = job.items.map((i) => { try { return enumName("RQItemStatus", rq.item(i).status); } catch (e) { return null; } });
+      if (job.statuses.every((x) => x === "UNQUEUED")) { job.state = "in Media Encoder"; job.ended = Date.now(); }
+    }
     if (tryRead(() => rq.rendering)) return;
     for (const job of jobs) {
       if (job.state !== "running") continue;

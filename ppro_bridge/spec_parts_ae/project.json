@@ -31,7 +31,7 @@
     }
    },
    "readBack": "every property given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "item.create_folder": {
    "doc": "A new folder (ItemCollection#addFolder), in the root folder or another one.",
@@ -47,7 +47,7 @@
     }
    },
    "readBack": "the new folder",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "item.move_to_folder": {
    "doc": "Move an item into a folder (folderId 0 = the root folder).",
@@ -65,7 +65,7 @@
     }
    },
    "readBack": "its folder's id",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "item.remove": {
    "doc": "Remove an item from the project (Item#remove). An undo step like every other op.",
@@ -112,7 +112,7 @@
     }
    },
    "readBack": "the new item",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "item.import_placeholder": {
    "doc": "A placeholder item (Project#importPlaceholder).",
@@ -143,7 +143,7 @@
     }
    },
    "readBack": "the new item",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "footage.set": {
    "doc": "Set footage's name, comment, label, selection or proxy use.",
@@ -179,7 +179,7 @@
     }
    },
    "readBack": "every property given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "footage.replace": {
    "doc": "Point footage at another file (FootageItem#replace), or an image sequence (replaceWithSequence).",
@@ -205,7 +205,7 @@
     }
    },
    "readBack": "its file",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "footage.replace_with_solid": {
    "doc": "Turn footage into a solid (FootageItem#replaceWithSolid).",
@@ -248,7 +248,7 @@
     }
    },
    "readBack": "its solid colour",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "footage.replace_with_placeholder": {
    "doc": "Turn footage into a placeholder (FootageItem#replaceWithPlaceholder).",
@@ -285,7 +285,7 @@
     }
    },
    "readBack": "its name",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "footage.set_proxy": {
    "doc": "Give a footage item or a comp a proxy: a file (path, or a sequence), a solid, or a placeholder; or none: true. Exactly one of path, none, solid, placeholder.",
@@ -377,7 +377,7 @@
     }
    },
    "readBack": "useProxy",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "source.set": {
    "doc": "Interpret footage (its main source): alpha, conformed frame rate, fields, loop, pulldown; a solid's colour.",
@@ -462,7 +462,7 @@
     }
    },
    "readBack": "every property given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "source.guess": {
    "doc": "Let After Effects guess footage's alpha (guessAlphaMode) or pulldown (guessPulldown), or reload it from disk (reload).",
@@ -491,7 +491,7 @@
     }
    },
    "readBack": "alpha mode and pulldown after",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "project.set": {
    "doc": "Project settings: colour depth, working space and gamma, linear blending, expression engine, time display; the active tool.",
@@ -626,7 +626,7 @@
     }
    },
    "readBack": "every setting given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "caution": "changes how the whole project renders"
   },
   "project.auto_fix_expressions": {

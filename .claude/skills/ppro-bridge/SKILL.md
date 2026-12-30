@@ -1,9 +1,9 @@
 ---
 name: ppro-bridge
-description: Drive Adobe Premiere Pro through the ppro-agent-bridge CLI for transcript-driven, closed-loop video editing. Use when asked to inspect a Premiere project or timeline, transcribe footage (local Whisper or Premiere Speech-to-Text), read or attach transcripts, export frames / contact sheets / OTIO, import media into bins, place clips or sentence-level cuts, execute a JSON edit plan (B-roll, graphics), scale clips to fit/fill, set effect params and keyframes, add or remove transitions, remove effects or keyframes, swap clips while keeping their effects, interpret footage frame rates, add timeline markers, remove clips, or assemble a rough cut / best-take edit from talking-head footage. Also After Effects (Beta) 27.1: `ae` (comps, layers, text, keys, render queue). Requires the broker running and the Video Agent Bridge UXP panel loaded in Premiere.
+description: Drive Adobe Premiere Pro through the ppro-agent-bridge CLI for transcript-driven, closed-loop video editing. Use when asked to inspect a Premiere project or timeline, transcribe footage (local Whisper or Premiere Speech-to-Text), read or attach transcripts, export frames / contact sheets / OTIO, import media into bins, place clips or sentence-level cuts, execute a JSON edit plan (B-roll, graphics), scale clips to fit/fill, set effect params and keyframes, add or remove transitions, remove effects or keyframes, swap clips while keeping their effects, blur a face or a number plate and follow it, auto reframe wide footage for a vertical cut, sync cameras or a recorder by sound, stabilise shaky clips from the camera's own gyro (Gyroflow), interpret footage frame rates, add timeline markers, remove clips, or assemble a rough cut / best-take edit from talking-head footage. Also After Effects (Beta) 27.1: `ae` (comps, layers, text, keys, render queue). Requires the broker running and the Video Agent Bridge UXP panel loaded in Premiere.
 ---
 
-# Video Agent Bridge (v0.9.0)
+# Video Agent Bridge (v0.9.1)
 
 Control a live Premiere Pro session via CLI. Architecture: `python ppro.py <action>`
 → local broker (localhost:8017) → UXP panel inside Premiere. Every command prints
@@ -13,7 +13,27 @@ Working directory for all commands: the `cli/` folder of this repository.
 (`python -m ppro_bridge <action>` from the repository root is the same CLI: the code
 lives in the `ppro_bridge/` package, and the scripts in `cli/` are thin wrappers.)
 
-For the full map of what the bridge can do and ideas for what to build: the ppro-atlas skill (`ATLAS.md`).
+## Decide in the open (before a new element or a heavy build)
+
+The editor asks for a result, not for a tool, and where it is made is theirs to see.
+
+- **The editor's word wins.** A tool they name, or a look they approved before, is used as it is.
+- **Small things go straight through.** A correction is made where the thing was made; levels, markers, saving and
+  exporting need no announcement.
+- **Before a NEW element or a heavy build** (a new script, page, comp or render, or footage baked into a file), say
+  one plain sentence to the editor: where it will be made and what they can still change by hand afterwards. Then keep
+  working. Stop and wait only when they named no tool or look, the result would be baked or cross apps, AND another
+  way would leave them more to change by hand; told not to ask, stop asking and still write the sentence.
+- **The places:** Premiere on the clip (built-in effects and transitions, adjustment layers, timing, versions: it stays
+  live) | After Effects (`ae`, `manual/after-effects.md`: designed motion on live layers, rendered with alpha and
+  brought back with `import_media` / `replace_clip`) | an After Effects-made .mogrt filled from a list | an outside
+  renderer (captions from a library of looks; graphics driven by data or layout) | code as a helper that measures:
+  say what is baked | the editor's hands, for what no API reaches.
+- **The sentence travels**: into every sub-agent brief, with anything the editor says afterwards; a script you write
+  must not hide what the bridge answers.
+- Do not keep building in the script you are in only because it is running, and do not say the bridge cannot do a
+  thing before looking: what the editor says -> where it is made, the habits to resist, the cross-app recipes and
+  every action, op and read in both apps are in the ppro-atlas skill (`ATLAS.md`, "Start here"), as a look-up.
 
 ## Preconditions (check before anything else)
 
@@ -170,16 +190,26 @@ Never assume 1920×1080 or a frame rate.
 | `python ppro.py extend_cut --at s [--out s] [--in s] [--track V1 ...] [--extend V1 ...] [--captions V3 --srt f.srt] [--allow-silent] [--render-check [--render-dir d]] [--dry-run] [--label "text"] [--expect-seq NAME]` | Open up a cut (breathing room) with more of the clips' own source; everything after it moves right on all tracks in sync |
 | `python ppro.py shift_items --from s --by s [--track V1 ...] [--dry-run] [--label "text"] [--expect-seq NAME]` | Move every clip starting at/after `--from` on every track (or the `--track` ones) by whole frames (negative: left) in one undo step, in sync — room before a clip with no edit point to open, or a gap closed |
 | `python ppro.py snap_edges [--track V1 ...] [--dry-run] [--label "text"] [--expect-seq NAME]` | Put clip edges that drifted microseconds off the frame grid back on it (lint `OFF_GRID`), so the picture cuts with the sound; verified to the microsecond |
+| `python ppro.py track_blur --track V1 --at s --box x,y,w,h [--from s --to s] [--amount 30] [--margin 1.1] [--feather 6] [--on V3] [--dry-run] [--label "text"] [--expect-seq NAME]` | Blur a face, a number plate or a screen and FOLLOW it (打码): `--box` is where it is at `--at`, as fractions of the frame; a blurred copy on a free track above, cropped to a circle with tracked keys the editor can change; lost on the way = nothing placed; checked in Premiere's picture (manual/follow-reframe-sync.md) |
+| `python ppro.py auto_reframe --track V1 (--at s \| --from s --to s [--mode inside\|overlap]) [--offset x,y] [--scale %] [--wait 60] [--dry-run] [--label "text"] [--expect-seq NAME]` | Premiere's own Auto Reframe: the picture follows its subject into this sequence's shape (wide footage in a vertical cut); waits for the keys Premiere writes |
+| `python ppro.py sync_clips --item "camA" --item "camB" [--item "recorder"] [--at s] [--vtrack V1] [--atrack A1] [--dry-run] [--label "text"] [--expect-seq NAME]` | Line up recordings of the same moment by their SOUND and place them on tracks one above the other; `--dry-run` only measures how far apart they are; no clear match = refused |
+| `python ppro.py gyro_stabilize --track V1 (--at s \| --from s --to s [--mode inside\|overlap]) [--smoothness 0.5] [--max-zoom 130] [--handles 2] [--skip-under PX] [--gyroflow PATH] [--out-dir DIR] [--bin Stabilised] [--dry-run] [--label "text"] [--expect-seq NAME]` | Steady shaky clips (防抖) from the camera's OWN gyro (Sony rtmd): Gyroflow, installed by the user, renders each camera file, the used part (+ `--handles` seconds) is kept in `stabilised\` beside it, and `replace_clip` swaps it in, keeping range, effects and keys; BAKED (Motion stays live; smoothness / zoom limit = run again, a new file); `--dry-run` reports the motion data and the shake; no gyro in the file = refused (manual/follow-reframe-sync.md) |
+| `python ppro.py in_sequences --seq NAME --seq NAME --run "<command line>" [--no-restore-point] [--dry-run]` | The same edit in several sequences (the EN and the CN cut): dry in all of them first when the command has `--dry-run`, then a restore point and the write in each; the first sequence is active again afterwards |
+| `python ppro.py copy_grade --from-seq NAME --to-seq NAME [--track V1] [--dry-run] [--label "text"]` | The Lumetri grade of one sequence on another: clips matched by camera file and source range, values read back; LUT, Look and curves are named, not copied |
+| `python ppro.py swap_item --old "bin/v1.mov" (--new "bin/v2.mov" \| --new-file f.mov [--bin B]) [--seq NAME ...\|--all-sequences] [--track V3] [--remove-old --no-restore-point] [--dry-run] [--label "text"]` | A new version of a file in every video clip that uses it (the active sequence, or `--seq` / `--all-sequences`), by `replace_clip` (effects, keys, transitions kept); its sound is left |
+| `python ppro.py ae_place --comp NAME --output f_v1.mov (--at s --track V3 [--expect-seq NAME] \| --replace "bin/v1.mov" [--seq NAME ...\|--all-sequences]) [--template NAME] [--bin B] [--timeout 1800]` | Render an After Effects comp with alpha, check the file, and place it in Premiere or swap it in for the version before |
 | `python ppro.py conform_captions --track V3 --srt f.srt [--offset s] [--dry-run] [--label "text"] [--expect-seq NAME]` | Trim the pieces of a pre-rendered caption movie so no line flashes in or is cut off at a cut |
 | `python ppro.py review_cuts [--track A1] [--render] [--words tr.json] [--pre-roll 0.25] [--post-roll 0.35] [--out-dir d] [--output r.json]` | Listening report: breathing room, clipped words, level jumps and clicks at every cut, plus the timeline lint; exit 1 unless clean |
 | `python ppro.py lint_timeline [--sliver 0.5]` | Slivers, cuts too close, gaps, overlaps, V/A cut mismatches, clips past the end, edges off the frame grid; exit 1 on an error-severity issue |
-| `python ppro.py export_audio --output f.wav [--track A1] [--render]` | The sequence's audio as a WAV: shadow mix of the source files, or Premiere's own render |
+| `python ppro.py export_audio --output f.wav [--track A1] [--render] [--rate 48000] [--channels 2]` | The sequence's audio as a WAV: shadow mix of the source files, or Premiere's own render (16 kHz mono unless `--rate` / `--channels` say otherwise: fine to analyse, not to hand over) |
 | `python ppro.py list_presets [--format h264]` | Encoder presets (`.epr`) on disk with the format each writes: Premiere's own (next to the running Premiere, or `PPRO_PRESET_DIR`) and the user's (Adobe Media Encoder's Presets folders); no panel needed |
-| `python ppro.py export_video --preset NAME\|PATH --output f.mp4 [--format h264] [--overwrite] [--dry-run] [--detach] [--stall-seconds 180]` / `export_video --job ID [--detach]` | Render the active sequence with a preset inside Premiere (a job with no time limit), then check the file with ffprobe (frame size, fps, length against the sequence: a mismatch is a warning and `verified` false); `--detach` returns the job at once, `--job` waits for it later; see "Rendering a deliverable" (manual/rendering.md) |
+| `python ppro.py export_video --preset NAME\|PATH --output f.mp4 [--format h264] [--bitrate 30\|source] [--media-encoder queue\|start] [--expect-seq NAME] [--overwrite] [--dry-run] [--detach] [--stall-seconds 180]` / `export_video --job ID [--detach]` | Render the active sequence with a preset inside Premiere (a job with no time limit), then check the file with ffprobe (frame size, fps, length against the sequence: a mismatch is a warning and `verified` false); `--detach` returns the job at once, `--job` waits for it later; see "Rendering a deliverable" (manual/rendering.md) |
+| `python ppro.py deliver --output f.mp4 [--file render.mp4] [--bitrate 30\|source] [--lufs -14] [--no-loudness] [--phone [--phone-mb 30]] [--keep-metadata] [--expect-seq NAME] [--overwrite] [--dry-run]` | The file to hand over: render, sound to -14 LUFS / -1 dBTP, project path and file names out of the metadata, optional small copy for a phone; measured afterwards |
 | `python ppro.py export_aaf --output f.aaf [--embed-audio\|--no-embed-audio] [--audio-format wav\|aiff] [--sample-rate 48000] [--bits-per-sample 16\|24] [--handle-frames n] [--trim-sources] [--mixdown-video] [--video-mixdown-preset p.epr] [--render-audio-effects] [--explode-to-mono] [--interleave-without-effects] [--preserve-parent-folder] [--overwrite] [--dry-run] [--detach] [--stall-seconds 180]` / `export_aaf --job ID [--detach]` | The active sequence as an AAF, as a job with no time limit; the file must be new and not empty. Premiere may hold it with a modal "AAF export log" until the user clicks OK: the reply's `hint` says so; see "Rendering a deliverable" (manual/rendering.md) |
 | `python ppro.py export_xml --output f.xml [--overwrite]` | The active sequence as Final Cut Pro 7 XML (no dialog); the file must start with `<?xml` and hold `<xmeml>` |
 | `python ppro.py list_effects [--kind audio\|video]` | Effects Premiere can add: video filters (match + display name), audio filters (display name only, in Premiere's UI language) |
 | `python ppro.py add_audio_effect --track A1 (--at s \| --from s --to s [--mode inside\|overlap]) --name "降噪" [--dry-run] [--label "text"] [--expect-seq NAME]` | Add an audio effect by its display name (or match name) to the clip under `--at`, or to each clip in a range (`count`, `clips`, `skipped`): one undo step per clip, verified; an unknown name is `NOT_FOUND` with the closest names (`data.closeNames`) |
+| `python ppro.py effect_notes [--effect "Drop Shadow"\|投影 \| --search text] [--lang en_US]` | What an effect's parameters mean, their scale and useful range, BEFORE setting them: Adobe's own notes, read from the running Premiere (27.2+); no panel needed |
 | `python ppro.py list_effect_presets [--search text] [--file f.prfpset] [--locale zh_CN]` | Effect presets (`.prfpset`) on disk: Premiere's own (Factory, Lumetri, in its UI language) and the user's, with bin path, effects, animation, anchoring and `replay` (full / partial with reasons / none) for `apply_preset`; works without the bridge |
 | `python ppro.py apply_preset --track V2 (--at s \| --from s --to s [--mode inside\|overlap]) --preset "name" [--file f.prfpset] [--locale zh_CN] [--dry-run] [--label "text"] [--expect-seq NAME]` | Apply an effect preset by translating it to `set_params` (one request per clip, keyframes in clip time per the preset's anchoring); what UXP cannot write is skipped and reported; verified (see "Effect presets" (manual/effects.md)) |
 | `python ppro.py apply_ops --json ops.json [--label "text"] [--dry-run] [--expect-seq NAME]` | Several whitelisted small writes (`ops`: markers, clip name / disabled, a static param value, sequence in / out and playhead, track and bin names) in ONE transaction and one undo step; each op read back (see "Generic operations" (manual/generic-ops.md)) |
@@ -271,12 +301,14 @@ one of its commands in a session; this file keeps only what every session needs.
 | `manual/audio.md` | `set_volume`, `list_effects`, `add_audio_effect`, `select_items` (Enhance Audio) |
 | `manual/edit-plans.md` | `apply_plan` (B-roll and graphics in one pass) |
 | `manual/finishing.md` | `set_scale`, `set_fps`, `subclip`, `relink`, markers, `remove_items`, `replace_clip` |
-| `manual/effects.md` | `inspect_items`, `set_params`, `add_transition`, `remove_transition`, `remove_effect`, `remove_keyframes`, `list_effect_presets`, `apply_preset` |
+| `manual/effects.md` | `inspect_items`, `set_params`, `add_transition`, `remove_transition`, `remove_effect`, `remove_keyframes`, `list_effect_presets`, `apply_preset`, `effect_notes` |
+| `manual/follow-reframe-sync.md` | `track_blur` (hide a face, a plate, a screen that moves), `auto_reframe`, `sync_clips` (two cameras, a recorder), `gyro_stabilize` (shaky clips, from the camera's gyro) |
 | `manual/color.md` | a skin-tone match or softening with Lumetri over `set_params` |
 | `manual/generic-ops.md` | `apply_ops`, `query` |
 | `manual/ops-reference.md` | every op and read added in 0.8 (tracks, sequences, clips, items, metadata, effects, project, export, events): params, undo or not, cautions (generated) |
 | `manual/after-effects.md` | `ae` (After Effects: comps, layers, text, keys, effects, masks, markers, the render queue) |
 | `manual/ae-reference.md` | every `ae apply_ops` op and `ae query` read: params, cautions (generated; search it for the op) |
+| `manual/versions-and-delivery.md` | `in_sequences` (one edit in the EN and the CN cut), `copy_grade`, `swap_item` (a new version everywhere), `ae_place` (After Effects comp onto the timeline), `deliver` (the file to hand over) |
 | `manual/rendering.md` | `list_presets`, `export_video`, `export_aaf`, `export_xml` |
 | `manual/mcp.md` | running the bridge as an MCP server (`python -m ppro_bridge.mcp`) |
 
@@ -326,7 +358,11 @@ OTIO, never a global lookup.
   extended clip, `snap_edges` one per moved or trimmed clip edge, and `replace_clip`, `cut_range` (five per split, one
   per trim, one for the removal, one for the ripple) and `conform_captions` several labelled steps (`undoSteps` in the
   reply). `--render-check` adds none (a render changes nothing). `insert_clip --video-only` and a plan's `video_only` add one per clip (taking the
-  audio leg off), `add_audio_effect --from/--to` is one per clip, `clone_sequence --as` two.
+  audio leg off), `add_audio_effect --from/--to` is one per clip, `clone_sequence --as` two,
+  `track_blur` two to five (`undoLabels`), `auto_reframe` one per clip, `sync_clips` one per recording,
+  `gyro_stabilize` `replace_clip`'s steps per clip (`undoLabels`; the import itself is no undo step),
+  `swap_item` and `ae_place --replace` the same per piece, `copy_grade` one per clip, `in_sequences` its command's steps in each
+  sequence; these four make a restore point per sequence first (`--no-restore-point` turns it off, except for `copy_grade`, which always makes one). `deliver` changes nothing in the project.
 - Restore point before a risky edit (a re-cut, a batch of `cut_range` / `extend_cut` /
   `replace_clip` on a sequence the user has worked on): `clone_sequence` copies the
   sequence as `"<name> [restore YYYY-MM-DD HH:MM]"` and leaves the original active, so

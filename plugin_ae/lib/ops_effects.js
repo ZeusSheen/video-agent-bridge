@@ -3,7 +3,9 @@
  * shape paths (ae.apply_ops property.add / remove / duplicate / move_to, mask.add / mask.set, shape.set_path;
  * ae.query effects / masks). A group child is added by matchName (PropertyGroup#addProperty, checked first with
  * canAddProperty); a mask or shape path takes a Shape (new Shape(): vertices, inTangents, outTangents, closed,
- * measured constructible on 27.1 build 71).
+ * measured constructible on 27.1 build 71). Feather points (27.2x6): each sits on a segment, at 0-1 along it; outer
+ * points (type 0, radius >= 0) and inner ones (type 1, radius <= 0) make two separate outlines, so a hard side needs
+ * points of radius 0 in the same outline as the soft side's.
  * Factory module: module.exports = function (deps, shared) -> { ops, queries }
  */
 module.exports = function (deps, shared) {
@@ -35,6 +37,7 @@ module.exports = function (deps, shared) {
     const n = op.vertices.length;
     const pair = (a) => Array.isArray(a) && a.length === 2 && a.every((x) => typeof x === "number" && isFinite(x));
     if (!op.vertices.every(pair)) throw new BridgeError("BAD_PARAMS", `${label}: every vertex is [x, y].`);
+    const feather = featherOf(op, label);
     for (const k of ["inTangents", "outTangents"]) {
       if (op[k] !== undefined && (op[k].length !== n || !op[k].every(pair))) throw new BridgeError("BAD_PARAMS", `${label}: ${k} needs ${n} [x, y] pairs (one per vertex).`);
     }
@@ -44,16 +47,45 @@ module.exports = function (deps, shared) {
       if (op.inTangents) s.inTangents = op.inTangents;
       if (op.outTangents) s.outTangents = op.outTangents;
       s.closed = op.closed !== false;
+      if (feather) for (const k of Object.keys(feather)) s[k] = feather[k];
       return s;
+    };
+  }
+  /* The Shape's feather arrays (one entry a point) from op.feather, or null. */
+  function featherOf(op, label) {
+    if (!op.feather || !op.feather.length) return null;
+    const segments = op.vertices.length - (op.closed === false ? 1 : 0);
+    const pts = op.feather.slice().sort((a, b) => a.segment - b.segment || a.at - b.at);
+    const late = pts.find((f) => f.segment >= segments);
+    if (late) throw new BridgeError("BAD_PARAMS", `${label}: feather segment ${late.segment} does not exist: the path has segments 0-${segments - 1} (segment 0 runs from vertex 1 to vertex 2).`);
+    const inner = pts.some((f) => f.radius < 0), outer = pts.some((f) => f.radius > 0);
+    const rows = [];
+    for (const f of pts) {
+      if (f.radius !== 0) rows.push([f, f.radius < 0 ? 1 : 0]);
+      else { if (outer || !inner) rows.push([f, 0]); if (inner) rows.push([f, 1]); }  // holds its outline to the edge
+    }
+    return {
+      featherSegLocs: rows.map(([f]) => f.segment), featherRelSegLocs: rows.map(([f]) => f.at), featherRadii: rows.map(([f]) => f.radius),
+      featherTypes: rows.map(([, type]) => type), featherInterps: rows.map(([f]) => (f.hold ? 1 : 0)),
+      featherTensions: rows.map(([f]) => (f.tension === undefined ? 0 : f.tension)), featherRelCornerAngles: rows.map(() => 0),
     };
   }
   const shapeView = (s) => {
     const arr = (a) => { try { return Array.from(a || []).map((v) => Array.from(v).map(r6)); } catch (e) { return null; } };
-    return s ? { vertices: arr(s.vertices), inTangents: arr(s.inTangents), outTangents: arr(s.outTangents), closed: tryRead(() => s.closed) } : null;
+    return s ? { vertices: arr(s.vertices), inTangents: arr(s.inTangents), outTangents: arr(s.outTangents), closed: tryRead(() => s.closed), feather: featherView(s) } : null;
+  };
+  function featherView(s) {
+    const get = (k) => { try { return Array.from(s[k] || []); } catch (e) { return []; } };
+    const seg = get("featherSegLocs"), at = get("featherRelSegLocs"), radius = get("featherRadii"), hold = get("featherInterps");
+    return seg.map((x, i) => ({ segment: x, at: r6(at[i]), radius: r6(radius[i]), hold: hold[i] === 1 }));
+  }
+  const sameFeather = (got, op) => {
+    const want = op.feather || [];
+    return want.every((f) => (got.feather || []).some((g) => g.segment === f.segment && Math.abs(g.at - f.at) < 1e-3 && Math.abs(g.radius - f.radius) < 1e-2));
   };
   const sameShape = (got, op) => !!got && Array.isArray(got.vertices) && got.vertices.length === op.vertices.length
     && got.vertices.every((v, i) => Math.abs(v[0] - op.vertices[i][0]) < 1e-2 && Math.abs(v[1] - op.vertices[i][1]) < 1e-2)
-    && got.closed === (op.closed !== false);
+    && got.closed === (op.closed !== false) && sameFeather(got, op);
 
   function maskByRef(layer, ref, label) {
     const parade = layer.property("ADBE Mask Parade");
@@ -78,7 +110,10 @@ module.exports = function (deps, shared) {
         // a Dropdown Menu Control becomes a pseudo effect with a generated matchName ("Pseudo/@@..."; measured 27.1 b71)
         readBack: (c) => {
           const v = childView(c);
-          const same = v.matchName === op.matchName || (op.matchName === "ADBE Dropdown Control" && /^Pseudo\//.test(String(v.matchName)));
+          // "CC Vignette" reads back as "CS Vignette" (and other CC effects alike): the same effect, so the same name
+          const cc = (s) => String(s).replace(/^CS /, "CC ");
+          const same = v.matchName === op.matchName || (op.matchName === "ADBE Dropdown Control" && /^Pseudo\//.test(String(v.matchName)))
+            || (typeof v.matchName === "string" && cc(v.matchName) === cc(op.matchName));
           return { readBack: v, verified: same && (!op.name || v.name === op.name) };
         },
       };

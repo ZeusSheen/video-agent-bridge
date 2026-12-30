@@ -10,6 +10,7 @@ format too. Nothing here talks to Premiere.
 
 import difflib
 import html
+import math
 import os
 import re
 from pathlib import Path
@@ -242,6 +243,46 @@ def resolve(value, fmt=None, *, system=None, user=None) -> dict:
                       code="NOT_FOUND", outcome="not_committed",
                       data={"closeNames": close, "notes": found["notes"], "searched": found["systemDirs"] +
                             found["userDirs"]})
+
+
+PARAM = r'<ExporterParam ObjectID="\d+"[^>]*>(?:(?!</ExporterParam>).)*?<ParamIdentifier>{name}</ParamIdentifier>.*?</ExporterParam>'
+BITRATE_RANGE = (0.2, 200.0)  # Mbps
+LEVEL_41_MBPS = 50.0          # H.264 High profile at level 4.1 ends here; above it the preset goes to level 5.1
+
+
+def with_bitrate(preset: dict, mbps: float, folder: Path) -> dict:
+    """A copy of an H.264 / HEVC preset with this target bitrate (Mbps), written into `folder`: target, maximum (1.2
+    times it) and minimum. The preset itself is not touched. The numbers are in Mbps, the slider ends at 50 (measured in
+    Premiere (Beta) 27.2's own presets), so a higher rate raises the slider's end too."""
+    lo, hi = BITRATE_RANGE
+    if not lo <= mbps <= hi:
+        raise BridgeError(f"--bitrate is in Mbps, {lo:g} to {hi:g}.", code="BAD_PARAMS", outcome="not_committed")
+    text = Path(preset["path"]).read_text(encoding="utf-8-sig")
+    want = {"ADBEVideoTargetBitrate": mbps, "ADBEVideoMaxBitrate": mbps * 1.2, "ADBEVideoMinBitrate": min(2.0, mbps * 0.7)}
+
+    def put(block: str, tag: str, value: str) -> str:
+        return re.sub(rf"(<{tag}>)[^<]*(</{tag}>)", lambda m: m[1] + value + m[2], block, count=1)
+
+    for name, value in want.items():
+        m = re.search(PARAM.format(name=name), text, re.S)
+        if m is None or "<ParamValue>" not in m[0]:
+            if name == "ADBEVideoTargetBitrate":
+                raise BridgeError(f'"{preset["name"]}" ({preset["format"]}) has no bitrate to set: --bitrate works with H.264 '
+                                  "and HEVC presets.", code="UNSUPPORTED", outcome="not_committed")
+            continue
+        block = put(m[0], "ParamValue", f"{value:.4g}" if value % 1 else f"{value:.0f}.")
+        top = re.search(r"<ParamMaxValue>([\d.]+)<", block)
+        if top and float(top[1]) < value:
+            block = put(block, "ParamMaxValue", f"{math.ceil(value)}.")
+        text = text[:m.start()] + block + text[m.end():]
+    if mbps * 1.2 > LEVEL_41_MBPS and preset.get("fileType") == "H264":
+        m = re.search(PARAM.format(name="ADBEVideoMPEGProfileLevel"), text, re.S)
+        if m:
+            text = text[:m.start()] + put(m[0], "ParamValue", "51") + text[m.end():]
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / f"{preset['name']} - {mbps:g} Mbps.epr"
+    out.write_text(text, encoding="utf-8", newline="")
+    return dict(preset, name=out.stem, path=str(out), basedOn=preset["path"], bitrateMbps=mbps)
 
 
 def render_warning(duration, preset: dict, limit_seconds: float) -> str | None:

@@ -208,6 +208,94 @@ class RenderJobTest(unittest.TestCase):
             "error": "failed", "errorWhileStopping": "failed", "neverRendered": "failed"})
 
 
+def _node_json(script, folder=None):
+    args = [NODE, str(REPO / "tests" / "ae" / script)] + ([folder] if folder else [])
+    p = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    if p.returncode != 0:
+        raise AssertionError(p.stdout + p.stderr)
+    return json.loads(p.stdout)
+
+
+@unittest.skipUnless(NODE, "node not on PATH")
+class ReadBackRulesTest(unittest.TestCase):
+    """comp.create on whole frames (59.94), property.set_key verifies only the sides asked, the 32-bit frame warning."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = _node_json("run_fixes.js", cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_a_comp_whose_duration_is_rounded_to_whole_frames_verifies(self):
+        r = self.out["compCreate"]
+        self.assertTrue(r["verified"], r)
+        rb = r["results"][0]["readBack"]
+        self.assertAlmostEqual(rb["durationSeconds"], 5.005005, places=6)  # 300 frames at 59.94 fps
+
+    def test_opening_a_project_never_drops_unsaved_changes(self):
+        p = self.out["projects"]
+        self.assertTrue(p["clean"]["data"]["opened"], p["clean"])
+        self.assertTrue(p["clean"]["data"]["file"].endswith("Other.aep"))
+        self.assertTrue(p["clean"]["data"]["before"].endswith("Mine.aep"))
+        self.assertTrue(p["fresh"]["data"]["created"], p["fresh"])
+        for case, code in (("dirty", "PRECONDITION_FAILED"), ("freshDirty", "PRECONDITION_FAILED"), ("missing", "FILE_NOT_FOUND")):
+            self.assertEqual((p[case].get("code"), p[case]["calls"]), (code, []), case)
+        self.assertEqual(p["ignored"]["code"], "VERIFY_FAILED")
+
+    def test_a_32_bit_frame_carries_a_warning_and_an_8_bit_one_does_not(self):
+        self.assertTrue(self.out["frame32"]["warning"].startswith("The PNG is too dark in a 32-bit project"))
+        self.assertNotIn("warning", self.out["frame8"])
+
+    def test_set_key_verifies_only_the_side_asked_and_reports_the_other(self):
+        r = self.out["setKey"]["outTypeOnly"]
+        self.assertTrue(r["verified"], r)
+        self.assertEqual((r["key"]["outType"], r["alsoChanged"]), ("BEZIER", {"inType": "LINEAR"}))
+
+    def test_a_side_asked_alone_with_nothing_else_changing_reports_nothing_else(self):
+        r = self.out["setKey"]["inTypeOnly"]
+        self.assertEqual((r["verified"], r["alsoChanged"]), (True, None))
+
+    def test_set_key_still_verifies_the_side_asked(self):
+        r = self.out["setKey"]["outTypeRefused"]
+        self.assertEqual((r["verified"], r["key"]["outType"]), (False, "HOLD"))
+
+    def test_an_ease_side_written_with_the_other_side_is_reported(self):
+        r = self.out["setKey"]["outEaseOnly"]
+        self.assertTrue(r["verified"], r)
+        self.assertEqual(sorted(r["alsoChanged"]), ["inEase"])
+
+
+@unittest.skipUnless(NODE, "node not on PATH")
+class RenderGuardTest(unittest.TestCase):
+    """ae.render refuses two QUEUED items on one path; ae.render_stop sets aside the items it added for the rest."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _node_json("run_render_guard.js")
+
+    def test_two_queued_items_on_one_path_are_refused_before_anything_starts(self):
+        r = self.out["samePath"]
+        self.assertEqual((r["ok"], r["code"], r["calls"]), (False, "PRECONDITION_FAILED", 0), r)
+
+    def test_distinct_paths_start(self):
+        r = self.out["distinctPaths"]
+        self.assertEqual((r["ok"], r["calls"]), (True, 1), r)
+
+    def test_a_resume_item_of_the_comp_under_way_is_set_aside_and_reported(self):
+        s = self.out["stop"]
+        self.assertTrue(s["stopped"])
+        self.assertEqual(s["resumeItems"], [{"index": 2, "comp": "A", "render": False}])
+        self.assertEqual(s["renderFlags"], [False, True])  # item 2 set aside, item 3 (comp B) left to render
+        self.assertEqual(s["statuses"], ["USER_STOPPED", "QUEUED", "QUEUED"])  # set aside, not removed
+
+    def test_the_next_render_names_only_what_still_renders(self):
+        r = self.out["nextRender"]
+        self.assertEqual((r["ok"], r["data"]["items"], r["calls"]), (True, [3], 2), r)
+
+
 class AeCommandTest(unittest.TestCase):
     """ppro ae (ppro_bridge/ae_cli.py) with a recording rpc: what it sends, and what it refuses before sending."""
 

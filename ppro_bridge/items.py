@@ -149,5 +149,6 @@ def require_command(rpc, name: str, optional=()) -> dict | None:
         raise ValueError(f"unknown command {name!r}")
     if not cmd.get("requirePanel") and (cmd.get("minProtocol") or 1) < 2:
         return None
-    return require_panel(rpc, [c for c in cmd.get("calls") or [] if c not in optional],
+    # ae.* actions belong to the After Effects panel, which checks them itself
+    return require_panel(rpc, [c for c in cmd.get("calls") or [] if c not in optional and not c.startswith("ae.")],
                          min_protocol=cmd.get("minProtocol") or 1)

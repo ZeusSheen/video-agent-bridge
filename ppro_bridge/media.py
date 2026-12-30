@@ -110,6 +110,21 @@ def probe_media(path: str | None) -> dict:
     return info
 
 
+def video_bitrate(path) -> float | None:
+    """The picture's bitrate in Mbps (ffprobe): the stream's own, else the file's size over its length without the sound."""
+    if not path or not shutil.which("ffprobe"):
+        return None
+    try:
+        proc = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,bit_rate:format=bit_rate", "-of",
+                               "json", str(path)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        doc = json.loads(proc.stdout or "{}")
+        rates = {s.get("codec_type"): float(s["bit_rate"]) for s in doc.get("streams") or [] if s.get("bit_rate")}
+        bits = rates.get("video") or float((doc.get("format") or {})["bit_rate"]) - rates.get("audio", 0)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+    return round(bits / 1e6, 2) if bits > 0 else None
+
+
 # Codecs Premiere 27.1 does not import: YouTube downloads (VP9 / AV1 video with Opus audio in .mp4, 2 Nov 2026) got
 # an empty "file import failed" dialog, the import request timed out and the panel stayed stuck until a Reload.
 # FLAC too: a Universal Production Music download (FLAC 44.1 kHz stereo with cover art, 6 Nov 2026) got a modal

@@ -26,7 +26,7 @@ for _p in (REPO, REPO / "broker"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from ppro_bridge import spec  # noqa: E402
+from ppro_bridge import assist, effectnotes, gyro, spec  # noqa: E402
 
 import fake_panel as fake  # noqa: E402
 
@@ -1663,6 +1663,69 @@ class OpsCallsTest(FakeCase):
             self.ok("set_params", {"videoTrack": 0, "atSeconds": 5.0, "components": [{"matchName": "AE.ADBE Opacity",
                     "params": [{"index": 0, "timeBase": "clip", "keyframes": [{"t": 0, "value": 0}, {"t": 1, "value": 100}]}]}]})
 
+        def effects():
+            patch = mock.patch.dict(fake.FILTERS, {name: (name, [(f"p{i}", [0.0, 0.0] if i == 22 else 0.0) for i in range(25)])
+                                                   for name in (assist.REFRAME, assist.BLUR, assist.CROP)})
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        def reframe_v1():
+            effects()
+
+        def following():
+            effects()
+            none = {"before": None, "after": None}
+            for name, value in (("_opencv", (None, None)), ("read_gray", [0] * 120), ("still_sharp", (False, 99.0, 1.0)),
+                                ("track_box", ([(i, 300.0, 300.0, 1.0, 0.9) for i in range(120)], none, none))):
+                patch = mock.patch.object(assist, name, return_value=value)
+                patch.start()
+                self.addCleanup(patch.stop)
+            patch = mock.patch.object(assist._media, "probe_media", return_value=same_media(""))
+            patch.start()
+            self.addCleanup(patch.stop)
+            patch = mock.patch.object(assist, "_program_picture", side_effect=lambda rpc, folder, name, at: rpc(
+                "export_frame", {"dir": str(folder), "name": name, "atSeconds": at}))
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        def effect_texts():
+            patch = mock.patch.dict(os.environ, {effectnotes.FOLDER_ENV: str(s / "dict")})
+            patch.start()
+            self.addCleanup(patch.stop)
+            (s / "dict" / "en_US").mkdir(parents=True)
+            (s / "dict" / "en_US" / "zdictionary_PPRO_en_US.dat").write_text(
+                '"$$$/AE/DropShadow/Description/Opacity=0 to 255#{comment}DVAGENAI-1"', encoding="utf-8")
+
+        def two_recordings():
+            for target, name, value in ((assist, "read_sound", []), (assist._media, "probe_media", same_media("")),
+                                        (assist, "measure_offset", {"offset": 1.0, "match": 1.0, "clear": 9.0, "drift": None})):
+                patch = mock.patch.object(target, name, return_value=value)
+                patch.start()
+                self.addCleanup(patch.stop)
+
+        def second_cut():
+            ops.clone_sequence(recording_rpc([]), as_name="Cut CN")
+
+        def steady():
+            def write(exe, media, out, smoothness, max_zoom, duration=None):
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(b"render")
+                return {"seconds": 1.0}
+            frames = lambda p: {"frames": 7193, "width": 1920, "height": 1080, "fps": 59.94, "duration": 120.0,  # noqa: E731
+                                "hasVideo": True, "hasAudio": not str(p).endswith(".mov")}
+            patch = mock.patch.dict(os.environ, {"PPRO_FAKE_MEDIA_SECONDS": "120"})  # the render: the camera file's length
+            patch.start()
+            self.addCleanup(patch.stop)
+            for target, name, value in ((assist._media, "probe_media", dict(side_effect=frames)),
+                                        (gyro, "read_motion", dict(return_value={"gyro": None, "rate": 2000})),
+                                        (gyro, "shake", dict(return_value={"px": 1.0, "worstPx": 1.0, "worstAt": 0.0})),
+                                        (gyro, "find_gyroflow", dict(return_value="C:" "/fake/Gyroflow.exe")),
+                                        (gyro, "render", dict(side_effect=write)),
+                                        (assist, "_program_picture", dict(return_value=None))):
+                patch = mock.patch.object(target, name, **value)
+                patch.start()
+                self.addCleanup(patch.stop)
+
         return {
             "ping": ({}, None),
             "get_project": ({}, None),
@@ -1711,6 +1774,14 @@ class OpsCallsTest(FakeCase):
             "remove_keyframes": ({"track": "V1", "at": 5.0, "match_name": "AE.ADBE Opacity", "param": 0,
                                   "all_keys": True, "keep_value": True}, keyframes_v1),
             "set_volume": ({"track": "A1", "at": 5.0, "db": -6.0}, None),
+            # their own checks, with made-up pictures and sounds: tests/test_assist.py
+            "track_blur": ({"track": "V1", "at": 5.0, "box": "0.4,0.4,0.2,0.1", "from_s": 4.0, "to_s": 8.0}, following),
+            "auto_reframe": ({"track": "V1", "at": 5.0, "wait": 0}, reframe_v1),
+            "sync_clips": ({"item": ["interview.mp4", "broll_city.mp4"], "at": 100.0}, two_recordings),
+            "gyro_stabilize": ({"track": "V1", "at": 5.0, "out_dir": str(s / "stab")}, steady),
+            "copy_grade": ({"from_seq": "Sequence 01", "to_seq": "Cut CN"}, second_cut),
+            "swap_item": ({"old": "EN/title.mov", "new": "CN/title.mov", "probe_media": silent}, place_title),
+            "in_sequences": ({"seq": ["Sequence 01", "Cut CN"], "run": "add_marker --at 5 --name check"}, second_cut),
             "split_clip": ({"track": "V1", "at": 20.0}, None),
             "razor": ({"track": "V1", "at": 20.0, "expect_seq": "Sequence 01"}, None),
             "cut_range": ({"from_s": 10.0, "to_s": 15.0}, None),
@@ -1725,11 +1796,13 @@ class OpsCallsTest(FakeCase):
             "list_presets": ({"format": "h264"}, own_presets),
             "export_video": ({"preset": "00 - Match Source - High bitrate", "output": str(s / "render" / "seq.mp4"),
                               "probe_media": vertical, "sleep": lambda seconds: None}, own_presets),
+            "deliver": ({"output": str(s / "render" / "film.mp4"), "dry_run": True, "probe_media": vertical}, own_presets),
             "export_aaf": ({"output": str(s / "aaf" / "seq.aaf"), "embed_audio": True, "handle_frames": 12,
                             "sleep": lambda seconds: None}, None),
             "export_xml": ({"output": str(s / "xml" / "seq.xml")}, None),
             "list_effects": ({"kind": "audio"}, None),
             "add_audio_effect": ({"track": "A1", "at": 5.0, "name": "DeNoise", "label": "denoise"}, None),
+            "effect_notes": ({"effect": "Drop Shadow"}, effect_texts),
             "list_effect_presets": ({"file": str(PRESETS_FIXTURE)}, None),
             "apply_preset": ({"track": "V1", "at": 5.0, "preset": "Tinted", "file": str(PRESETS_FIXTURE)}, None),
             "apply_ops": ({"ops": [{"op": "marker.set_comment", "name": "harness marker", "comments": "checked"}],
@@ -1739,8 +1812,9 @@ class OpsCallsTest(FakeCase):
 
     def test_every_command_calls_only_its_spec_actions(self):
         cases = self.cases()
-        # ae: After Effects, not this fake Premiere panel (tests/test_ae_plugin.py runs its handlers on mock_ae.js)
-        self.assertEqual(sorted(cases), sorted(n for n in spec.command_names() if n != "ae"))
+        # ae, ae_place: After Effects, not this fake Premiere panel (tests/test_ae_plugin.py runs its handlers on
+        # mock_ae.js; tests/test_multiseq.py)
+        self.assertEqual(sorted(cases), sorted(n for n in spec.command_names() if n not in ("ae", "ae_place")))
         for name, (kwargs, setup) in cases.items():
             with self.subTest(command=name):
                 if name in ("review_cuts", "export_audio") and not shutil.which("ffmpeg"):

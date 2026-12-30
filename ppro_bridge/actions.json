@@ -10127,7 +10127,8 @@
     "remove_items",
     "insert_clip",
     "set_params",
-    "add_transition"
+    "add_transition",
+    "apply_ops"
    ],
    "requirePanel": true,
    "minProtocol": 2,
@@ -10311,6 +10312,201 @@
    "doc": "Move every clip at/after a time on all tracks (or the chosen ones) by whole frames in one undo step, keeping them in sync"
   },
   {
+   "name": "track_blur",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "list_items",
+    "inspect_items",
+    "export_frame",
+    "clone_clip",
+    "trim_clip",
+    "remove_items",
+    "set_params"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Blur a face, a number plate or a screen and follow it as it moves: a blurred copy of the clip on a free track above, cropped to a circle whose keys are measured in the footage; refused when it is lost on the way; the program picture is checked afterwards"
+  },
+  {
+   "name": "auto_reframe",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "list_items",
+    "inspect_items",
+    "set_params"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Premiere's own Auto Reframe on the clip under a time or the clips in a range: the picture follows its subject into the sequence's shape (wide footage in a vertical cut); waits for the keys Premiere writes"
+  },
+  {
+   "name": "sync_clips",
+   "kind": "write",
+   "calls": [
+    "list_project_items",
+    "get_sequence",
+    "list_items",
+    "insert_clip"
+   ],
+   "requirePanel": false,
+   "minProtocol": 1,
+   "dryRun": true,
+   "doc": "Line up recordings of the same moment by their sound (two cameras, a camera and a recorder) and place them on tracks one above the other; a dry run only measures how far they are apart"
+  },
+  {
+   "name": "gyro_stabilize",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "list_items",
+    "list_project_items",
+    "import_media",
+    "export_frame",
+    "inspect_items",
+    "export_otio",
+    "remove_items",
+    "insert_clip",
+    "set_params",
+    "add_transition",
+    "apply_ops"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Stabilise clips from the camera's own gyro data (Sony rtmd track) with Gyroflow, installed by the user: renders a stabilised copy beside the camera file and swaps it in with replace_clip, keeping the cut, effects and keyframes; a dry run reports the motion data and the shake"
+  },
+  {
+   "name": "copy_grade",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "set_active_sequence",
+    "get_project",
+    "list_items",
+    "inspect_items",
+    "clone_sequence",
+    "set_params"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Copy the Lumetri sliders from the clips of one sequence onto the same footage in another (matched by media file and source range), after a restore point; curves, LUT and Look names and HSL keys cannot be set over UXP and are named in notCopied"
+  },
+  {
+   "name": "swap_item",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "set_active_sequence",
+    "get_project",
+    "list_sequences",
+    "list_items",
+    "list_project_items",
+    "import_media",
+    "clone_sequence",
+    "remove_project_items",
+    "inspect_items",
+    "export_otio",
+    "remove_items",
+    "insert_clip",
+    "set_params",
+    "add_transition",
+    "apply_ops"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Swap a new version of a graphic, a caption movie or a render into every piece the old one was cut into, in one or more sequences, with a restore point of each; remove_old then takes the old item out of the project"
+  },
+  {
+   "name": "ae_place",
+   "kind": "write",
+   "calls": [
+    "ae.inspect",
+    "ae.query",
+    "ae.apply_ops",
+    "ae.render",
+    "get_sequence",
+    "set_active_sequence",
+    "get_project",
+    "list_sequences",
+    "list_items",
+    "list_project_items",
+    "import_media",
+    "clone_sequence",
+    "remove_project_items",
+    "inspect_items",
+    "export_otio",
+    "remove_items",
+    "insert_clip",
+    "set_params",
+    "add_transition",
+    "apply_ops"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": false,
+   "doc": "Render an After Effects comp (its queue item is added and taken out again, the user's queued items set aside meanwhile), check the file, import it into Premiere and put it in: in place of the old version everywhere (swap_item), or at a time on a track, picture only"
+  },
+  {
+   "name": "in_sequences",
+   "kind": "write",
+   "calls": [
+    "get_sequence",
+    "set_active_sequence",
+    "get_project",
+    "clone_sequence",
+    "list_items",
+    "inspect_items",
+    "list_project_items",
+    "export_frame",
+    "export_otio",
+    "list_transcripts",
+    "list_transition_names",
+    "export_transcript",
+    "import_transcript",
+    "transcribe_clip",
+    "import_media",
+    "add_marker",
+    "list_markers",
+    "remove_marker",
+    "save_project",
+    "insert_clip",
+    "remove_items",
+    "set_scale",
+    "set_fps",
+    "subclip",
+    "relink",
+    "set_input_lut",
+    "remove_project_items",
+    "set_params",
+    "add_transition",
+    "apply_ops",
+    "remove_transition",
+    "remove_effect",
+    "remove_keyframes",
+    "razor",
+    "clone_clip",
+    "trim_clip",
+    "export_sequence",
+    "shift_items",
+    "export_status",
+    "export_aaf",
+    "export_xml",
+    "list_effects",
+    "add_audio_effect",
+    "query"
+   ],
+   "requirePanel": true,
+   "minProtocol": 2,
+   "dryRun": true,
+   "doc": "Run the same command in several sequences, one after the other (an English and a Chinese cut): tried in all of them first when it has a dry run, then run with a restore point of each; stops at the first failure"
+  },
+  {
    "name": "conform_captions",
    "kind": "write",
    "calls": [
@@ -10375,13 +10571,29 @@
    "kind": "read",
    "calls": [
     "get_sequence",
+    "list_items",
+    "export_sequence",
+    "export_status",
+    "apply_ops"
+   ],
+   "requirePanel": false,
+   "minProtocol": 1,
+   "dryRun": true,
+   "doc": "Render the active sequence with an encoder preset (name or .epr path), at your own bitrate if asked, or hand it to Media Encoder, and check the file with ffprobe: frame size, frame rate and length against the sequence"
+  },
+  {
+   "name": "deliver",
+   "kind": "read",
+   "calls": [
+    "get_sequence",
+    "list_items",
     "export_sequence",
     "export_status"
    ],
    "requirePanel": false,
    "minProtocol": 1,
    "dryRun": true,
-   "doc": "Render the active sequence with an encoder preset (name or .epr path) and check the file with ffprobe: frame size, frame rate and length against the sequence; on a panel with exportJobs the render is a job polled without a time limit (--detach / --job)"
+   "doc": "The finished file in one go: the active sequence rendered, its sound brought to a loudness target with the picture copied bit for bit, Premiere's metadata taken out, length and frames checked, and a small phone copy if asked; --file finishes a file that is rendered already"
   },
   {
    "name": "export_aaf",
@@ -10441,6 +10653,15 @@
    "minProtocol": 2,
    "dryRun": false,
    "doc": "Inventory of this Premiere build's UXP API (classes, methods, instance members); --output saves it, --diff compares with an earlier dump, and a watch list says which calls the port depends on are there"
+  },
+  {
+   "name": "effect_notes",
+   "kind": "read",
+   "calls": [],
+   "requirePanel": false,
+   "minProtocol": 1,
+   "dryRun": false,
+   "doc": "What an effect's parameters mean, with scale and useful range: Adobe's own notes, read from the Premiere installed here (27.2 Beta or newer), by the effect's name in any language or its match name; no panel needed"
   },
   {
    "name": "list_effect_presets",

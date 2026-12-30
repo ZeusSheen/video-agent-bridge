@@ -30,6 +30,7 @@ Report (review_cuts):
    "clean": bool (no flags, no error-severity lint)}
 """
 
+import json
 import math
 import os
 import re
@@ -430,18 +431,32 @@ def write_wav(path, samples: array, rate: int) -> None:
         w.writeframes(data.tobytes())
 
 
-def to_analysis_wav(src, dst, *, rate: int = RATE) -> Path:
-    """Any audio/video file -> mono 16-bit WAV at `rate` (ffmpeg)."""
+def to_analysis_wav(src, dst, *, rate: int = RATE, channels: int = 1) -> Path:
+    """Any audio/video file -> 16-bit WAV at `rate` with `channels` (default mono, ffmpeg)."""
     ffmpeg = _require_ffmpeg()
     dst = Path(dst)
     proc = subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-y", "-i", _clean_path(src), "-map", "0:a:0",
-                           "-ac", "1", "-ar", str(rate), "-acodec", "pcm_s16le", str(dst)],
+                           "-ac", str(channels), "-ar", str(rate), "-acodec", "pcm_s16le", str(dst)],
                           capture_output=True, timeout=600)
     if proc.returncode != 0 or not dst.is_file():
         err = (proc.stderr or b"").decode("utf-8", "replace").strip()[-300:]
         raise BridgeError(f"ffmpeg could not convert {Path(str(src)).name} to WAV: {err}", code="IO_ERROR",
                           outcome="not_committed")
     return dst
+
+
+def _wav_format(path) -> tuple[int, int] | None:
+    """(sample rate, channels) of the first audio stream, via ffprobe; None when ffprobe cannot tell."""
+    if not shutil.which("ffprobe"):
+        return None
+    try:
+        proc = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                               "stream=sample_rate,channels", "-of", "json", _clean_path(path)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        stream = (json.loads(proc.stdout or "{}").get("streams") or [{}])[0]
+        return int(stream["sample_rate"]), int(stream["channels"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError):
+        return None
 
 
 def _audio_labels(tracks) -> list[str]:
@@ -923,24 +938,34 @@ def resolve_preset(preset=None) -> str:
     return str(path)
 
 
-def export_audio(rpc, *, output, tracks=("A1",), render: bool = False, preset=None, rate: int = RATE,
-                 items_doc: dict | None = None) -> dict:
+def export_audio(rpc, *, output, tracks=("A1",), render: bool = False, preset=None, rate: int | None = None,
+                 channels: int = 1, items_doc: dict | None = None) -> dict:
     """The audio of the active sequence as a mono 16-bit WAV at `output`: the shadow mix of `tracks` (default), or
     with render=True Premiere's own render (export_sequence, every audible track) converted for analysis; the
     full-rate render is kept next to it (`preset`: see resolve_preset). Returns {wav, source, notes, …}. The shadow
-    mix refuses clips without readable media (NO_MEDIA, nothing written): it never falls back to the render."""
+    mix refuses clips without readable media (NO_MEDIA, nothing written): it never falls back to the render.
+    `rate` (default 16000 Hz) and `channels` (default 1) set the WAV's format. For a render whose rate and channel
+    count already match, Premiere's file is copied as it is; otherwise ffmpeg converts it (no mixdown unless the
+    channel count drops). The shadow mix is mono only."""
     paths.check(output, what="output", ext=".wav")
+    if rate is not None and (not isinstance(rate, int) or not 8000 <= rate <= 192000):
+        raise _bad(f"rate must be a sample rate between 8000 and 192000 Hz (got {rate!r}).")
+    if not isinstance(channels, int) or not 1 <= channels <= 8:
+        raise _bad(f"channels must be 1 to 8 (got {channels!r}).")
     if render:
         check_preset_path(preset)
+    elif channels != 1:
+        raise _bad("The shadow mix is mono: channels other than 1 need render=True (Premiere's own render).")
     _require_ffmpeg()
     out = paths.resolved(output)  # a mapped drive keeps its letter (the panel refuses a UNC path)
     out.parent.mkdir(parents=True, exist_ok=True)
     labels = _audio_labels(tracks)
+    want_rate = RATE if rate is None else rate
     if not render:
         doc = items_doc if items_doc is not None else rpc("list_items", {"kinds": ["audio"]})
-        mix = shadow_mix(doc, tracks=labels, out_wav=out, rate=rate)
+        mix = shadow_mix(doc, tracks=labels, out_wav=out, rate=want_rate)
         mix["source"] = "shadow"
-        mix["notes"] = [f"Shadow mix of {', '.join(labels)} rebuilt from the source files ({rate} Hz mono): clip and "
+        mix["notes"] = [f"Shadow mix of {', '.join(labels)} rebuilt from the source files ({want_rate} Hz mono): clip and "
                         "track volume, keyframes, audio effects, pan, mute/solo and transitions are NOT applied, so "
                         "levels are the raw recording levels.",
                         f"Only {', '.join(labels)} heard: music, SFX and other audio tracks are not in this mix "
@@ -963,14 +988,26 @@ def export_audio(rpc, *, output, tracks=("A1",), render: bool = False, preset=No
                           f"{reply.get('outputPath') or rendered}" + (" (the file there is from an earlier render)"
                                                                       if old else "") + ".",
                           code="EXPORT_FAILED", outcome="not_committed", data={"reply": reply, "stale": old})
-    to_analysis_wav(got, out, rate=rate)
-    return {"wav": str(out), "rate": rate, "source": "render", "rendered": str(got), "preset": reply.get("preset"),
-            "tracks": labels,
-            "notes": ["Analysed Premiere's render of the whole sequence: every audible track, volumes and effects "
-                      "applied. Music/SFX under the dialogue raise the measured noise floor, so breathing-room and "
-                      "room-tone figures are less certain where they play.",
-                      f"Cut points come from {', '.join(labels)} in list_items; the render is assumed to start at "
-                      "sequence time 0."]}
+    notes = ["Analysed Premiere's render of the whole sequence: every audible track, volumes and effects "
+             "applied. Music/SFX under the dialogue raise the measured noise floor, so breathing-room and "
+             "room-tone figures are less certain where they play.",
+             f"Cut points come from {', '.join(labels)} in list_items; the render is assumed to start at "
+             "sequence time 0."]
+    if rate is None and channels == 1:  # the analysis format, as before
+        to_analysis_wav(got, out, rate=RATE)
+    else:
+        fmt = _wav_format(got)
+        if fmt == (want_rate, channels):
+            shutil.copyfile(got, out)
+            notes.append(f"Premiere's render kept as it is: {want_rate} Hz, {channels} ch.")
+        else:
+            to_analysis_wav(got, out, rate=want_rate, channels=channels)
+            src = f"{fmt[0]} Hz, {fmt[1]} ch" if fmt else "format unknown (ffprobe missing or unreadable)"
+            notes.append(f"Premiere's render ({src}) converted to {want_rate} Hz, {channels} ch, 16-bit.")
+            if fmt and fmt[1] > channels:
+                notes.append(f"The render had {fmt[1]} channels: ffmpeg mixed them down to {channels}.")
+    return {"wav": str(out), "rate": want_rate, "channels": channels, "source": "render", "rendered": str(got),
+            "preset": reply.get("preset"), "tracks": labels, "notes": notes}
 
 
 def review_cuts(rpc, *, tracks=("A1",), pre_roll: float = 0.25, post_roll: float = 0.35, words=None, out_dir,

@@ -45,7 +45,7 @@
     ]
    ],
    "readBack": "the new child's matchName (and name)",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.remove": {
    "doc": "Remove an effect, mask, shape group or other removable property (PropertyBase#remove).",
@@ -85,7 +85,7 @@
     ]
    ],
    "readBack": "one sibling fewer",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
    "removes": true
   },
   "property.duplicate": {
@@ -126,7 +126,7 @@
     ]
    ],
    "readBack": "the copy's matchName",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "property.move_to": {
    "doc": "Move an effect, mask or shape group to another 1-based index in its group (PropertyBase#moveTo).",
@@ -171,7 +171,7 @@
     ]
    ],
    "readBack": "its index",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "mask.add": {
    "doc": "Draw a mask on a layer from vertices (and tangents), with its mode, name and inversion.",
@@ -250,6 +250,43 @@
     },
     "inverted": {
      "type": "boolean"
+    },
+    "feather": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "segment": {
+        "type": "integer",
+        "minimum": 0,
+        "required": true,
+        "doc": "0: from vertex 1 to vertex 2, 1: from vertex 2 to 3, ..."
+       },
+       "at": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "required": true,
+        "doc": "Where along the segment"
+       },
+       "radius": {
+        "type": "number",
+        "required": true,
+        "doc": "Pixels: positive softens outwards, negative inwards, 0 holds a hard edge there"
+       },
+       "hold": {
+        "type": "boolean",
+        "default": false,
+        "doc": "Keep this radius until the next point"
+       },
+       "tension": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     },
+     "doc": "Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)"
     }
    },
    "requireOneOf": [
@@ -259,8 +296,8 @@
      "comp"
     ]
    ],
-   "readBack": "the mask's shape and settings",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "readBack": "the mask's shape, feather points and settings",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "mask.set": {
    "doc": "Set a mask's mode, inversion, feather falloff, motion blur, colour, lock, RotoBezier, name.",
@@ -355,7 +392,7 @@
     ]
    ],
    "readBack": "every setting given",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   },
   "shape.set_path": {
    "doc": "Set a path property (a mask's \"ADBE Mask Shape\", a shape's \"ADBE Vector Shape\") from vertices and tangents; with atSeconds, a key there.",
@@ -428,6 +465,43 @@
     "atSeconds": {
      "type": "number",
      "minimum": 0
+    },
+    "feather": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "segment": {
+        "type": "integer",
+        "minimum": 0,
+        "required": true,
+        "doc": "0: from vertex 1 to vertex 2, 1: from vertex 2 to 3, ..."
+       },
+       "at": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "required": true,
+        "doc": "Where along the segment"
+       },
+       "radius": {
+        "type": "number",
+        "required": true,
+        "doc": "Pixels: positive softens outwards, negative inwards, 0 holds a hard edge there"
+       },
+       "hold": {
+        "type": "boolean",
+        "default": false,
+        "doc": "Keep this radius until the next point"
+       },
+       "tension": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     },
+     "doc": "Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)"
     }
    },
    "requireOneOf": [
@@ -437,8 +511,8 @@
      "comp"
     ]
    ],
-   "readBack": "the path's vertices and closed",
-   "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+   "readBack": "the path's vertices, closed and feather points",
+   "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
   }
  },
  "query": {

@@ -24,7 +24,10 @@ const hostApi = require("./lib/hostapi.js")({ load: () => require("premierepro")
 const ppro = hostApi.api || {};
 const uxp = require("uxp");
 const spec = require("./lib/spec.js");
-const build = require("./lib/build.js");  // { dev, packaged? }: a release build registers no devOnly action
+const build = require("./lib/build.js");  // { dev, packaged?, public? }: a release build registers no devOnly action
+// The package for other people (ppro_bridge/ccx.py "PUBLIC"): it has no lib/launcher.js and may open no local file
+// (Adobe's Marketplace lets a plugin open web pages only), so its button opens the bridge's download page instead.
+const PUBLIC = build.public === true;
 
 // The global object (globalThis; window on a host without it): test hooks and the host-table override live here.
 const GLOBAL = typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : {});
@@ -70,7 +73,8 @@ const hint = document.getElementById("hint");
 const guide = document.getElementById("guide");
 const promptEl = document.getElementById("prompt");
 let statusCls = "";
-let bridgeFolder = null;  // the folder of start_bridge.bat (lib/launcher.js): the prompt tells the AI helper where it is
+let bridgeFolder = null;  // the folder of start_bridge.bat: the prompt tells the AI helper where it is. The broker
+                          // says it once paired (its "registered" notice); lib/launcher.js before that
 let helperSeen = false;   // an AI helper sent a command (other than ping): the first-run steps are done
 
 /* The panel's own words follow Premiere's UI language: Chinese for a zh_* Premiere, English otherwise. Stuck, denied
@@ -88,6 +92,10 @@ const UI = {
     looking: "Looking for the bridge on this computer ...",
     notRunning: "The bridge is not running. Click Start bridge, or double-click start_bridge.bat in the bridge " +
       "folder, and keep its window open while you edit.",
+    get: "Get the bridge",
+    notRunningPublic: "This panel needs the Video Agent Bridge program, and it is not running on this computer. If " +
+      "you have it, open Video Agent Bridge from the Start menu and keep its window open while you edit. If not, " +
+      "download it free from GitHub. Windows only.",
     step1: "1. Open Claude Code or Codex in a folder for this job, for example your video project's folder.",
     note1: "That folder becomes the helper's working folder: it saves transcripts, exported frames and edit plans " +
       "there. The bridge itself can stay where it is installed.",
@@ -120,6 +128,9 @@ const UI = {
     seen: "已连接。AI 助手发来的命令会显示在下面。",
     looking: "正在这台电脑上找桥……",
     notRunning: "桥没有在运行。点「启动桥」，或者双击桥文件夹里的 start_bridge.bat；剪辑期间别关它的窗口。",
+    get: "下载桥",
+    notRunningPublic: "这个面板要配合电脑上的 Video Agent Bridge 程序使用，它现在没有运行。装过的话，从开始菜单打开 " +
+      "Video Agent Bridge，剪辑期间别关它的窗口。没装过的话，到 GitHub 免费下载。只支持 Windows。",
     step1: "1. 打开 Claude Code 或 Codex，选一个放这次工作的文件夹，比如这个视频项目的文件夹。",
     note1: "这个文件夹就是助手的工作文件夹：转录、导出的画面和剪辑计划都会存在这里。桥本身装在哪里不用动。",
     step2: "2. 复制下面这段话（点一下框，再按 Ctrl+C），粘贴到 Claude Code 或 Codex 的对话框里，按回车发送：",
@@ -147,13 +158,18 @@ function hintText(cls) {
   if (state.stuck || state.denied || state.refused || state.unloading) return "";
   if (cls === "connected") return helperSeen ? UI.seen : UI.ready;
   if (cls === "connecting") return UI.looking;
-  return UI.notRunning;
+  return PUBLIC ? UI.notRunningPublic : UI.notRunning;
 }
 
 /* The first message for the AI helper: where this bridge is installed (wherever that is), so the helper can be
    started in any folder and do the rest itself. */
 function promptText() {
   return UI.prompt(bridgeFolder ? UI.at(bridgeFolder) : UI.somewhere);
+}
+
+/* A bridge folder as the broker sends it: an absolute path on a local drive. It is only ever shown in the prompt. */
+function localFolder(p) {
+  return typeof p === "string" && p.length < 400 && /^[A-Za-z]:[\\/][^\r\n"<>|]*$/.test(p);
 }
 
 /* The hint line, and the two first-run steps (open Claude Code or Codex, paste the prompt) while connected and no
@@ -294,7 +310,8 @@ const hostWorkaround = hostApi.api && hostApi.error
   ? { skipped: hostApi.skipped.map((s) => s.name), error: hostApi.error } : null;
 
 const hasOwn = core.hasOwn;
-const stuckText = () => `Stuck on "${state.stuck.action}" — save your project, then Reload this panel in UXP Developer Tool`;
+const stuckText = () => `Stuck on "${state.stuck.action}" — save your project, then `
+  + (build.packaged === true ? "restart Premiere" : "Reload this panel in UXP Developer Tool");
 const deniedText = () => `Ping-only: this Premiere build is denied (${state.denied.reason})`;
 
 /* Actions this panel answers, in spec order. */
@@ -323,6 +340,7 @@ async function ping(params) {
     loadedAt: state.loadedAt,
     build: { dev: build.dev === true, packaged: build.packaged === true },
   };
+  if (PUBLIC) data.build.public = true;
   if (caps.probedAt) data.capabilitiesProbedAt = caps.probedAt;
   if (hostWorkaround) data.hostWorkaround = { skipped: hostWorkaround.skipped.slice(), error: hostWorkaround.error };
   const hash = await capabilities.codeHashWithin(params.probe ? CODE_HASH_WAIT_MS : 0);
@@ -612,6 +630,7 @@ function connect() {
         pair.token = null;  // not needed again on this socket
         pairedSock = sock;
         state.broker = support.isVersion(notice.broker) ? notice.broker : null;
+        if (localFolder(notice.folder)) bridgeFolder = notice.folder;
         setUpdate(notice.update);
         accepted();
       } else if (notice.event === "update" && ws === sock && pairedSock === sock) {
@@ -699,10 +718,12 @@ document.getElementById("reconnectBtn").addEventListener("click", safely("Reconn
 
 const START_POLL_MS = 1000;    // after a launch, try to connect this often ...
 const START_WAIT_MS = 20000;   // ... for this long, then back to RECONNECT_MS
-const launcher = require("./lib/launcher.js")({ uxp, core, log });
-launcher.resolve().then((r) => {
-  if (r && r.path) { bridgeFolder = launcher.parentDir(r.path); refreshHint(); }
-}, () => { /* the prompt names the folder in words instead */ });
+const launcher = PUBLIC ? null : require("./lib/launcher.js")({ uxp, core, log });
+if (launcher) {
+  launcher.resolve().then((r) => {
+    if (r && r.path && !bridgeFolder) { bridgeFolder = launcher.parentDir(r.path); refreshHint(); }
+  }, () => { /* the prompt names the folder in words instead */ });
+}
 promptEl.addEventListener("focus", safely("Select the prompt", () => { if (promptEl.select) promptEl.select(); }));
 
 /* Shown while the panel has no broker: hidden while the socket is open, the broker refuses this panel
@@ -722,7 +743,8 @@ function refreshStartButton(cls) {
   else if (cls !== "connecting") btn.style.display = "inline-block";
   btn.disabled = !!state.launching;
   btn.style.opacity = state.launching ? "0.5" : "1"; // a div: no :disabled style (startBridge ignores clicks meanwhile)
-  btn.textContent = state.launching ? UI.starting : UI.start;
+  btn.textContent = state.launching ? UI.starting : (PUBLIC ? UI.get : UI.start);
+  if (PUBLIC) btn.title = support.RELEASES_URL + "latest";
 }
 
 function stopStartPoll(text, cls) {
@@ -763,7 +785,8 @@ async function startBridge() {
   return result;
 }
 
-document.getElementById("startBtn").addEventListener("click", safely("Start bridge", () => startBridge()));
+document.getElementById("startBtn").addEventListener("click", safely("Start bridge",
+  () => (launcher ? startBridge() : openPage(support.RELEASES_URL + "latest"))));
 GLOBAL.__agentBridgeLauncher = { launcher, startBridge };
 
 /* ---------- update notice, GitHub pages, problem report (lib/support.js) ---------- */

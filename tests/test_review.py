@@ -763,5 +763,60 @@ class MissingFfmpegTest(unittest.TestCase):
         self.assertEqual(rpc.calls, [])
 
 
+class ExportAudioFormatTest(unittest.TestCase):
+    """export_audio: rate and channels. Defaults stay 16 kHz mono; a render that already matches is kept as it is."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tmpdir()
+        cls.preset = cls.dir / "Waveform Audio 48kHz 16-bit.epr"
+        cls.preset.write_bytes(b"<fake preset/>\n")
+        cls.stereo48 = cls.dir / "render_48k_stereo.wav"
+        cls.mono16 = cls.dir / "render_16k_mono.wav"
+        for path, args in ((cls.stereo48, ["-ar", "48000", "-ac", "2"]), (cls.mono16, ["-ar", "16000", "-ac", "1"])):
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                            *args, "-c:a", "pcm_s16le", str(path)], check=True)
+
+    def render(self, source, name, **kw):
+        rpc = stub_rpc({"export_sequence": lambda p: (shutil.copyfile(source, p["outputPath"]),
+                                                       {"exported": True, "outputPath": p["outputPath"],
+                                                        "preset": "x"})[1]})
+        out = self.dir / name
+        return review.export_audio(rpc, output=out, render=True, preset=self.preset, **kw), out
+
+    @needs_ffmpeg
+    def test_defaults_are_16k_mono(self):
+        report, out = self.render(self.stereo48, "default.wav")
+        self.assertEqual((report["rate"], report["channels"]), (16000, 1))
+        self.assertEqual(review._wav_format(out), (16000, 1))
+
+    @needs_ffmpeg
+    def test_matching_render_is_kept_as_it_is(self):
+        report, out = self.render(self.stereo48, "kept.wav", rate=48000, channels=2)
+        self.assertEqual(out.read_bytes(), self.stereo48.read_bytes())
+        self.assertEqual(review._wav_format(out), (48000, 2))
+        self.assertTrue(any("kept as it is" in n for n in report["notes"]), report["notes"])
+
+    @needs_ffmpeg
+    def test_other_render_is_converted_without_dropping_channels(self):
+        report, out = self.render(self.mono16, "converted.wav", rate=48000, channels=2)
+        self.assertEqual(review._wav_format(out), (48000, 2))
+        self.assertTrue(any("converted to 48000 Hz, 2 ch" in n for n in report["notes"]), report["notes"])
+
+    @needs_ffmpeg
+    def test_stereo_render_to_mono_says_it_was_mixed_down(self):
+        report, out = self.render(self.stereo48, "mono.wav", rate=48000, channels=1)
+        self.assertEqual(review._wav_format(out), (48000, 1))
+        self.assertTrue(any("mixed them down" in n for n in report["notes"]), report["notes"])
+
+    def test_bad_values_are_refused_before_any_panel_call(self):
+        rpc = stub_rpc({})
+        for kw in ({"rate": 1}, {"rate": 48000.5}, {"channels": 0}, {"channels": 2}):
+            with self.assertRaises(BridgeError) as cm:  # channels 2 without render: the shadow mix is mono
+                review.export_audio(rpc, output=self.dir / "bad.wav", **kw)
+            self.assertEqual(cm.exception.code, "BAD_PARAMS", kw)
+        self.assertEqual(rpc.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -415,6 +415,7 @@ class PairingPolicyTest(unittest.TestCase):
                                             n=1, timeout=1))
         self.assertEqual(got[0]["event"], "registered")
         self.assertNotIn("proof", got[0])
+        self.assertNotIn("folder", got[0])  # a path only for a panel that proved the token
         rec = [r for r in audit_lines(audit) if r.get("event") in ("panel", "start")]
         self.assertEqual(rec[0]["panelAuth"], "legacy")
         self.assertEqual([r.get("token") for r in rec if r.get("state") == "registered"], ["legacy"])

@@ -5,13 +5,16 @@
  * it back. Faux bold / italic are read-only on the document but settable on a character range; caps and
  * super / subscript are the enums fontCapsOption / fontBaselineOption. A font is named by its PostScript name and
  * must be installed (app.fonts.getFontsByPostScriptName).
+ * A variable font's axis (27.2x6): PropertyGroup#addVariableFontAxis(tag) on a text animator's properties makes a
+ * keyable property "ADBE Text VF Axis <n>" in the axis' own units (weight 900 is 900, not an offset); characters the
+ * animator's selector leaves out keep the font's own value. After Effects clamps a value outside the axis silently.
  * Factory module: module.exports = function (deps, shared) -> { ops, queries }
  */
 module.exports = function (deps, shared) {
   const ae = deps.ae;
   const core = deps.core;
   const BridgeError = core.BridgeError;
-  const { app, project, tryRead, findLayer, layerView, planSetter, readProps } = shared;
+  const { app, project, tryRead, r6, findLayer, layerView, planSetter, readProps } = shared;
 
   const BYTE = () => 1 / 255 + 1e-6;
   const COMMON = {
@@ -124,6 +127,60 @@ module.exports = function (deps, shared) {
         readBack: () => ({ readBack: Object.assign({ note: "reset without error; the style after it:" }, look()), verified: true }),
       };
     },
+    "text.animate_axis": (p, op, planned, label) => {
+      const l = findLayer(p, op, label);
+      const src = sourceText(l.layer, label);
+      const keys = op.keys ? op.keys.slice().sort((a, b) => a.t - b.t) : null;
+      if (!!keys === (typeof op.value === "number")) throw new BridgeError("BAD_PARAMS", `${label}: give value, or keys.`);
+      const doc = docAt(src, keys ? keys[0].t : undefined);
+      const font = tryRead(() => doc.font);
+      const axes = axesOf(font);
+      const axis = axes.find((a) => a.tag === op.axis);
+      if (!axis) {
+        throw new BridgeError("PRECONDITION_FAILED", `${label}: the font ${font} has no axis "${op.axis}"` + (axes.length ? ` (it has ${axes.map((a) => a.tag).join(", ")}).`
+          : ": it is not a variable font. ae query fonts with variable: true lists those; set one with text.set first."));
+      }
+      const off = (keys ? keys.map((k) => k.value) : [op.value]).find((v) => v < axis.min || v > axis.max);
+      if (off !== undefined) throw new BridgeError("BAD_PARAMS", `${label}: ${off} is outside ${op.axis} of ${font} (${axis.min} to ${axis.max}).`);
+      const len = String(tryRead(() => doc.text) || "").length;
+      const ranged = typeof op.start === "number" || typeof op.end === "number";
+      const start = op.start || 0, end = typeof op.end === "number" ? op.end : len;
+      if (ranged && !(end > start && end <= len)) throw new BridgeError("BAD_PARAMS", `${label}: the range ${start}-${end} is not inside the text (${len} characters).`);
+      return {
+        target: { layerId: l.id, layer: l.name, font, start: ranged ? start : null, end: ranged ? end : null },
+        after: { axis: op.axis, value: keys ? null : op.value, keys: keys ? keys.length : 0 },
+        run: () => {
+          const a = l.layer.property("ADBE Text Properties").property("ADBE Text Animators").addProperty("ADBE Text Animator");
+          a.name = op.name || `${axis.name || op.axis}`;
+          const prop = a.property("ADBE Text Animator Properties").addVariableFontAxis(op.axis);
+          if (keys) for (const k of keys) prop.setValueAtTime(k.t, k.value); else prop.setValue(op.value);
+          if (ranged) {
+            const s = a.property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+            const adv = s.property("ADBE Text Range Advanced");
+            adv.property("ADBE Text Range Units").setValue(2);  // by character number, not percent
+            adv.property("ADBE Text Selector Smoothness").setValue(0);
+            s.property("ADBE Text Index End").setValue(end);
+            s.property("ADBE Text Index Start").setValue(start);
+          }
+          return { a, prop };
+        },
+        readBack: ({ a, prop }) => {
+          const at = (t) => r6(tryRead(() => prop.valueAtTime(t, false)));
+          const got = keys ? keys.map((k) => ({ t: k.t, value: at(k.t) })) : r6(tryRead(() => prop.value));
+          let range = null;
+          if (ranged) {
+            const s = a.property("ADBE Text Selectors").property(a.property("ADBE Text Selectors").numProperties);
+            range = [tryRead(() => s.property("ADBE Text Index Start").value), tryRead(() => s.property("ADBE Text Index End").value)];
+          }
+          const right = keys ? got.every((g, i) => Math.abs(g.value - keys[i].value) < 0.5) : Math.abs(got - op.value) < 0.5;
+          return {
+            readBack: { animator: tryRead(() => a.name), property: ["ADBE Text Properties", "ADBE Text Animators", tryRead(() => a.propertyIndex),
+              "ADBE Text Animator Properties", tryRead(() => prop.matchName)], numKeys: tryRead(() => prop.numKeys), values: got, range },
+            verified: right && (!ranged || (range[0] === start && range[1] === end)),
+          };
+        },
+      };
+    },
     "project.replace_font": (p, op, planned, label) => {
       checkFont(op.from, label);
       checkFont(op.to, label);
@@ -144,11 +201,17 @@ module.exports = function (deps, shared) {
     },
   };
 
+  function axesOf(postScriptName) {
+    try { return axisList(Array.from(app().fonts.getFontsByPostScriptName(postScriptName) || [])[0]); } catch (e) { return []; }
+  }
+  function axisList(f) {
+    try { return Array.from((f && f.designAxesData) || []).map((a) => ({ tag: a.tag, name: a.name, min: r6(a.min), max: r6(a.max), default: r6(a.default) })); } catch (e) { return []; }
+  }
   const fontView = (f) => ({ postScriptName: tryRead(() => f.postScriptName), familyName: tryRead(() => f.familyName),
     styleName: tryRead(() => f.styleName), fullName: tryRead(() => f.fullName), nativeFamilyName: tryRead(() => f.nativeFamilyName),
     isSubstitute: tryRead(() => f.isSubstitute), isFromAdobeFonts: tryRead(() => f.isFromAdobeFonts), technology: tryRead(() => f.technology),
     nativeFullName: tryRead(() => f.nativeFullName), nativeStyleName: tryRead(() => f.nativeStyleName), familyPrefix: tryRead(() => f.familyPrefix),
-    location: tryRead(() => f.location), fontID: tryRead(() => f.fontID), hasDesignAxes: tryRead(() => f.hasDesignAxes),
+    location: tryRead(() => f.location), fontID: tryRead(() => f.fontID), hasDesignAxes: tryRead(() => f.hasDesignAxes), axes: axisList(f),
     writingScripts: (() => { try { return Array.from(f.writingScripts || []); } catch (e) { return null; } })() });
 
   const QUERIES = {
@@ -170,10 +233,19 @@ module.exports = function (deps, shared) {
     fonts: (params) => {
       const f = app().fonts;
       if (!f) throw new BridgeError("UNSUPPORTED", "app.fonts is not available on this build.");
+      // allFonts is nested (one list per family): flattened here
+      const everyFont = () => Array.from(f.allFonts || []).reduce((acc, x) => acc.concat(Array.isArray(x) || (x && typeof x.length === "number") ? Array.from(x) : [x]), []);
       let list = [];
       if (typeof params.postScriptName === "string") list = Array.from(f.getFontsByPostScriptName(params.postScriptName) || []);
-      else if (typeof params.family === "string") list = Array.from(f.getFontsByFamilyNameAndStyleName(params.family, params.style || "") || []);
-      else list = Array.from(f.allFonts || []).reduce((acc, x) => acc.concat(Array.isArray(x) || (x && typeof x.length === "number") ? Array.from(x) : [x]), []);
+      // getFontsByFamilyNameAndStyleName needs a style: without one, match the family's names in allFonts (ignoring case)
+      else if (typeof params.family === "string" && typeof params.style === "string") {
+        list = Array.from(f.getFontsByFamilyNameAndStyleName(params.family, params.style) || []);
+      } else if (typeof params.family === "string") {
+        const want = params.family.toLowerCase();
+        const named = (v) => typeof v === "string" && v.toLowerCase() === want;
+        list = everyFont().filter((x) => x && (named(x.familyName) || named(x.nativeFamilyName) || named(x.familyPrefix)));
+      } else if (params.variable) list = Array.from(f.fontsWithDefaultDesignAxes || []);
+      else list = everyFont();
       const max = Number.isInteger(params.max) ? params.max : 300;
       const missing = (() => { try { return Array.from(f.missingOrSubstitutedFonts || []).map(fontView); } catch (e) { return null; } })();
       return { count: list.length, truncated: list.length > max, entries: list.slice(0, max).map(fontView), missingOrSubstituted: missing };

@@ -222,5 +222,50 @@ class GraphicOwnTest(unittest.TestCase):
         self.assertEqual(self.own(self.TOP + [self.GG, self.BLUR, self.TEXT], []), [self.GG])
 
 
+class KeepNameTest(unittest.TestCase):
+    """A clip the user renamed keeps its name through the swap (clip.set_name, one apply_ops request)."""
+    RENAMED = dict(OLD, name="Intro", projectItem="g01.mov")
+
+    def test_renamed_by_user(self):
+        self.assertEqual(replace._renamed_by_user(self.RENAMED), "Intro")
+        self.assertIsNone(replace._renamed_by_user(dict(OLD, name="g01", projectItem="g01.mov")))
+        self.assertIsNone(replace._renamed_by_user(dict(OLD, name="g01.mov", projectItem="g01.mov")))
+        self.assertIsNone(replace._renamed_by_user(dict(OLD, name="g01.mov", projectItem=None)))
+
+    def test_dry_run_says_what_would_be_kept(self):
+        report = replace.replace_clip(stub([], old=self.RENAMED), 1, 12.0, NEW, dry_run=True, keep_transitions=False,
+                                      probe_media=lambda p: {"hasAudio": False})
+        self.assertEqual(report["keptName"], "Intro")
+        self.assertTrue(any("keep the timeline name" in n for n in report["notes"]), report["notes"])
+
+    def test_apply_ops_request_and_report(self):
+        calls = []
+
+        def rpc(action, params=None):
+            calls.append((action, params))
+            return {"results": [{"verified": True}], "verified": True}
+        report = {"notes": []}
+        replace._keep_name(rpc, report, track_idx=1, mid=13.5, old=self.RENAMED, label="Agent replace")
+        self.assertEqual(calls[0][0], "apply_ops")
+        op = calls[0][1]["ops"][0]
+        self.assertEqual(op, {"op": "clip.set_name", "track": "V2", "atSeconds": 13.5, "name": "Intro"})
+        self.assertEqual(report["keptName"], "Intro")
+
+    def test_failed_op_is_a_note(self):
+        def rpc(action, params=None):
+            raise BridgeError("apply_ops is not on this panel", code="UNSUPPORTED")
+        report = {"notes": []}
+        replace._keep_name(rpc, report, track_idx=1, mid=13.5, old=self.RENAMED, label="Agent replace")
+        self.assertNotIn("keptName", report)
+        self.assertTrue(any("rename it by hand" in n for n in report["notes"]), report["notes"])
+
+    def test_plain_names_do_nothing(self):
+        def rpc(action, params=None):
+            raise AssertionError("no rename for a clip named after its item")
+        report = {"notes": []}
+        replace._keep_name(rpc, report, track_idx=1, mid=13.5, old=OLD, label="Agent replace")
+        self.assertEqual(report["notes"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

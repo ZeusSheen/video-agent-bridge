@@ -14,6 +14,16 @@ through Creative Cloud instead, so Premiere loads it without UDT or developer mo
   network rule is not exactly `["ws://localhost/"]` or whose launchProcess cannot run a
   `.bat`, checks the zip (no data descriptors, every module present), prints the UPIA
   install command and runs nothing.
+- That package is for this machine: `launcher.json` names its folder. For other people:
+  `python scripts/build_ccx.py --public` writes `dist/video-agent-bridge-panel-<version>.ccx`,
+  which starts no program (Adobe's Marketplace lets a plugin with a companion app open web
+  pages only), names no folder of this machine, leaves out the test handlers and has icons
+  for dark and light themes (`python scripts/make_icon.py --ccx [--listing DIR]` draws them,
+  and the listing's 48 / 96 / 192 px images). Its button says **Get the bridge** and opens the
+  latest GitHub release; the bridge itself is started from the Start menu or at login. With
+  `--id <id>`: the id Adobe's Developer Distribution portal issued for the listing
+  (`…-panel-store-<version>.ccx`; put the same id in `ppro_bridge/ccx.py` `STORE_ID`). The
+  GitHub package keeps the other id: Adobe asks for two different ones.
 - Installing is the user's call: ask first. With Premiere closed:
   `UnifiedPluginInstallerAgent.exe /install "<the .ccx>"` (Creative Cloud's installer, under
   `Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\`). Upgrade = `/remove

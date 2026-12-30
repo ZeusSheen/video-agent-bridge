@@ -5,6 +5,8 @@ table, failures and guards); this file holds the detail for the commands it name
 
 ## Rendering a deliverable (`list_presets`, `export_video`)
 
+The file that goes out (loudness, metadata, a phone copy) is `deliver`: `manual/versions-and-delivery.md`.
+
 `export_video --preset "00 - Match Source - High bitrate" --output <folder>\cut.mp4`
 renders the active sequence inside Premiere (no Media Encoder; the project does not
 change):
@@ -15,6 +17,11 @@ change):
   QuickTime, DNx MXF, XDCAM MXF) is `AMBIGUOUS` — add `--format quicktime` or pass the
   `.epr` path. Without a running Premiere only the user presets are listed (or set
   `PPRO_PRESET_DIR` to a `systempresets` folder).
+- `--expect-seq "<name>"` refuses when another sequence is active: always pass it (a wrong sequence was once delivered).
+- `--bitrate 30` renders an H.264 / HEVC preset at that many Mbps from a temporary copy of the preset; `--bitrate source` takes
+  the footage's on V1. The reply gives the finished file's own bitrate.
+- `--media-encoder queue` hands the sequence to Media Encoder and leaves it waiting there; `start` also starts EVERYTHING
+  that waits there, the user's items too: ask first. The bridge cannot follow that render: look at the file.
 - The panel hands Premiere's encoder every drive-letter path with backslashes (0.8.1). On
   27.1 b72 a preset path written with forward slashes was not read: `export.encode_item` still
   answered true and Media Encoder wrote only the audio (`<output>.aac` + `.aac.xmp`). The

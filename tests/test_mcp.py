@@ -34,8 +34,10 @@ from ppro_bridge.mcp.connection import Connection
 TYPES = {"string", "number", "integer", "boolean", "array", "object"}
 NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 ALWAYS_GATED = {"remove_items", "remove_project_items", "remove_transition", "remove_effect", "remove_keyframes",
-                "remove_marker", "cut_range", "extend_cut", "shift_items", "relink", "replace_clip"}
-CONDITIONALLY_GATED = {"clone_sequence", "apply_plan", "export_video", "insert_clip", "import_transcript",
+                "remove_marker", "cut_range", "extend_cut", "shift_items", "relink", "replace_clip", "swap_item",
+                "in_sequences"}
+CONDITIONALLY_GATED = {"clone_sequence", "apply_plan", "export_video", "insert_clip", "import_transcript", "deliver",
+                       "ae_place",  # with --replace: every piece of an item
                        "apply_ops",  # apply_ops: when an op removes something (marker.remove)
                        "ae",  # After Effects apply_ops: when an op removes something or is a caution op
                        # DOC-7: every export that can replace an existing file
@@ -146,6 +148,30 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(len(tools.list_tools(all_tools=True)), len(tools.registry()))
         self.assertIn(tools.DATA_RULE, tools.instructions())
         self.assertIn("confirm: true", tools.instructions())
+
+    def test_after_effects_is_in_plain_sight(self):
+        """A client lists the tools once: what is not there, it does not know the bridge can do."""
+        with mock.patch.dict(os.environ, {tools.TOOLS_ENV: ""}):
+            listed = {t["name"]: t for t in tools.list_tools()}
+            text = tools.instructions()
+        self.assertTrue({"ae", "query", "apply_ops", "list_effects", "track_blur", "auto_reframe", "sync_clips"} <= set(listed))
+        self.assertIn("`name` is the action", listed["ae"]["description"])
+        self.assertNotIn("Premiere project", listed["ae"]["description"])
+        for needle in ("After Effects", "`ae`", "start_bridge_ae.bat", "ATLAS.md", str(tools.REPO), "`expect_seq`", "`label`"):
+            self.assertIn(needle, text)
+        size = sum(len(json.dumps(t)) for t in listed.values()) + len(text)
+        self.assertLess(size, 56000)  # about 14,000 tokens, paid by every session of the client
+
+    def test_json_options_as_objects_and_action_for_name(self):
+        ae = tools.registry()["ae"]
+        args = tools._lenient(ae, {"action": "ae.inspect", "params": {"comp": "Main"}})
+        self.assertEqual(args, {"name": "inspect", "params": '{"comp": "Main"}'})
+        self.assertEqual(tools._lenient(ae, {"name": "apply_ops", "json": [{"op": "x"}]})["json"], '[{"op": "x"}]')
+        given = {"json": [{"op": "marker.add"}]}
+        self.assertEqual(tools._lenient(tools.registry()["apply_ops"], given)["json"], '[{"op": "marker.add"}]')
+        self.assertIsInstance(given["json"], list)  # the caller's object is left alone
+        self.assertEqual(tools._lenient(ae, {"name": "ping", "action": "query"}), {"name": "ping", "action": "query"})
+        self.assertEqual(tools._lenient(tools.registry()["set_params"], {"json": {"a": 1}}), {"json": {"a": 1}})
 
     def test_a_new_cli_command_becomes_a_tool_without_editing_the_server(self):
         real = cli.build_parser
@@ -385,6 +411,28 @@ class ConfirmGateTest(unittest.TestCase):
         self.assertTrue(result["isError"])
         self.assertEqual(obj["code"], "NOT_FOUND")
         self.assertNotIn("confirmRequired", obj)
+
+    def test_an_export_inside_in_sequences_and_a_phone_copy_need_confirm(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / "old.otio"
+            old.write_text("mine", encoding="utf-8")
+            obj, _ = call("in_sequences", {"seq": ["EN", "CN"], "run": f'export_otio --output "{old}"'}, self.rpc)
+            self.assertFalse(obj["ok"], obj)
+            self.assertEqual(old.read_text(encoding="utf-8"), "mine")
+            (Path(d) / "film_phone.mp4").write_bytes(b"x")
+            gate = tools.GATES["deliver"]
+            args = {"output": str(Path(d) / "film.mp4"), "overwrite": True}
+            self.assertFalse(gate.when(args))
+            self.assertTrue(gate.when(dict(args, phone=True)))
+
+    def test_a_client_cannot_name_a_program_to_run(self):
+        for via in (("gyro_stabilize", {"track": "V1", "at": 1, "gyroflow": "tool.exe"}),
+                    ("run_tool", {"name": "gyro_stabilize", "arguments": {"track": "V1", "at": 1, "gyroflow": "tool.exe"}}),
+                    ("run_tool", {"name": "in_sequences", "arguments": {
+                        "seq": ["EN", "CN"], "run": "gyro_stabilize --track V1 --at 1 --gyroflow tool.exe"}})):
+            obj, _ = call(via[0], via[1], self.rpc)
+            self.assertFalse(obj["ok"], via)
+            self.assertIn("gyroflow", obj["error"], via)
 
     def test_ripple_confirm_also_confirms_the_ripple(self):
         obj, _ = call("remove_items", {"track": ["V1"], "from": 0, "to": 60, "ripple": True}, self.rpc)

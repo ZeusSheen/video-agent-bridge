@@ -63,5 +63,20 @@ class ConsoleTest(unittest.TestCase):
         self.assertIn(NAME, reply["error"])
 
 
+class PipCommandTest(unittest.TestCase):
+    """A missing package's message must work as typed, also with the installer's Python, which is not on PATH."""
+
+    def test_plain_and_bundled_python(self):
+        import tempfile
+        from pathlib import Path
+        from ppro_bridge import console
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / "pythonw.exe"
+            self.assertEqual(console.pip_command("numpy", executable=exe), "python -m pip install numpy")
+            (Path(d) / "python312._pth").write_text("", encoding="ascii")
+            command = console.pip_command("a", "b", executable=exe)
+            self.assertIn(f'& "{Path(d) / "python.exe"}" -I -m pip install a b', command)
+
+
 if __name__ == "__main__":
     unittest.main()

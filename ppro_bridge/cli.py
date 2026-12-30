@@ -35,11 +35,21 @@ Usage (from the repo root: python -m ppro_bridge <command> …; from cli/: pytho
   remove_items  --track V3 --from 35 --to 53 [--dry-run]
   razor         --track V1 --at 20 [--linked | --all-tracks] [--dry-run]   native razor (27.1 b72)
   split_clip    --track V1 --at 20 [--no-razor] [--dry-run]   razor, else clone + trim
+  track_blur    --track V1 --at 3 --box 0.1,0.5,0.2,0.1 [--dry-run]   blur a face or a plate, following it
+  auto_reframe  --track V1 --from 0 --to 60  Premiere's Auto Reframe: the picture follows its subject
+  sync_clips    --item camA.mp4 --item camB.mp4 [--dry-run]   line up cameras / a recorder by sound
+  gyro_stabilize --track V1 --at 3 [--smoothness 0.5 --max-zoom 130] [--dry-run]   steady it from the camera's gyro (Gyroflow)
+  copy_grade    --from-seq "Cut EN" --to-seq "Cut CN" [--dry-run]   Lumetri sliders, matched by footage
+  swap_item     --old card_v1.mov --new-file card_v2.mov [--all-sequences] [--remove-old] [--dry-run]
+  in_sequences  --seq "Cut EN" --seq "Cut CN" --run "set_volume --track A1 --at 5 --db -3" [--dry-run]
+  ae_place      --comp Card --output card_v2.mov (--replace card_v1.mov | --at 5 --track V3)   render AE, put it in
+  deliver       --output film.mp4 [--bitrate 30] [--lufs -14] [--phone] [--dry-run]   render, loudness, clean, check
   list_presets  [--format h264]              encoder presets on disk (no panel needed)
   export_video  --preset "00 - Match Source - High bitrate" --output out.mp4 [--dry-run | --detach] | --job ID
   export_aaf    --output cut.aaf [--embed-audio] [--audio-format wav] [--detach] | --job ID   (click OK on the log)
   export_xml    --output cut.xml [--overwrite]   Final Cut Pro 7 XML, no dialog
   list_effects  [--kind audio] | add_audio_effect --track A1 --at 5 --name "DeNoise" [--dry-run]
+  effect_notes  --effect "Drop Shadow"       what its parameters mean, their scale and range (27.2+)
   list_effect_presets [--search blur] [--file f.prfpset] [--locale zh_CN]   effect presets on disk
   apply_preset  --track V2 --at 4.0 --preset "PiP 25% LL" [--dry-run]
   apply_ops     --json ops.json --label "tidy" [--dry-run]   whitelisted small writes, one transaction
@@ -502,6 +512,73 @@ def build_parser(only: str | None = None) -> argparse.ArgumentParser:
     psn.add_argument("--label", default=None)
     psn.add_argument("--expect-seq", **expect_seq)
 
+    ptb = add("track_blur", help="Blur a face, a number plate or a screen and follow it as it moves: a blurred copy of "
+                                 "the clip on a free track above, cropped to a circle with tracked keys; checked afterwards")
+    ptb.add_argument("--track", required=True, help="Video track of the clip, e.g. V1")
+    ptb.add_argument("--at", type=float, required=True,
+                     help="Sequence time at which --box is right (a clear frame, not one in motion blur)")
+    ptb.add_argument("--box", required=True, metavar="X,Y,W,H",
+                     help="What to blur at --at: left, top, width, height as fractions (0-1) of the sequence frame")
+    ptb.add_argument("--from", dest="from_s", type=float, default=None, help="Start (default: the clip's start)")
+    ptb.add_argument("--to", dest="to_s", type=float, default=None, help="End (default: the clip's end)")
+    ptb.add_argument("--amount", type=float, default=30.0, help="Blur amount (default 30)")
+    ptb.add_argument("--margin", type=float, default=1.1, help="Circle size: times the box's diagonal (default 1.1)")
+    ptb.add_argument("--feather", type=float, default=6.0, help="Soft edge, outside the circle (default 6)")
+    ptb.add_argument("--on", default=None, help="Track for the blurred copy (default: the first free one above)")
+    ptb.add_argument("--dry-run", action="store_true", help="Follow it and report; change nothing")
+    ptb.add_argument("--label", default=None)
+    ptb.add_argument("--expect-seq", **expect_seq)
+
+    par = add("auto_reframe", help="Premiere's Auto Reframe on a clip or the clips in a range: the picture follows its "
+                                   "subject into this sequence's shape (wide footage in a vertical cut)")
+    par.add_argument("--track", required=True, help="Video track, e.g. V1")
+    par.add_argument("--at", type=float, default=None, help="Any sequence time inside the clip")
+    par.add_argument("--from", dest="from_s", type=float, default=None)
+    par.add_argument("--to", dest="to_s", type=float, default=None)
+    par.add_argument("--mode", choices=["inside", "overlap"], default="inside",
+                     help="With --from/--to: inside (default) = clips entirely in the range; overlap = reaching into it")
+    par.add_argument("--offset", default=None, metavar="X,Y", help="Reframe Offset: shift its framing (default 0,0)")
+    par.add_argument("--scale", type=float, default=None, help="Reframe Scale in percent (default 100)")
+    par.add_argument("--wait", type=float, default=60.0, help="Seconds to wait for Premiere's analysis, per clip")
+    par.add_argument("--dry-run", action="store_true", help="Name the clips; change nothing")
+    par.add_argument("--label", default=None)
+    par.add_argument("--expect-seq", **expect_seq)
+
+    psy = add("sync_clips", help="Line up recordings of the same moment by sound (two cameras, a camera and a recorder) "
+                                 "and put them on tracks one above the other")
+    psy.add_argument("--item", action="append", required=True,
+                     help='A recording in the project, "name" or "bin/name" (repeat; the first is the reference)')
+    psy.add_argument("--at", type=float, default=0.0, help="Sequence time the earliest one starts at (default 0)")
+    psy.add_argument("--vtrack", default="V1", help="Video track of the first one; the next go above it (default V1)")
+    psy.add_argument("--atrack", default="A1", help="Audio track of the first one; the next go below it (default A1)")
+    psy.add_argument("--dry-run", action="store_true", help="Only measure how far they are apart; place nothing")
+    psy.add_argument("--label", default=None)
+    psy.add_argument("--expect-seq", **expect_seq)
+
+    pgs = add("gyro_stabilize", help="Steady a clip, or the clips in a range, from the camera's own gyro (Sony): Gyroflow "
+                                     "renders a stabilised copy beside the camera file and replace_clip swaps it in")
+    pgs.add_argument("--track", required=True, help="Video track, e.g. V1")
+    pgs.add_argument("--at", type=float, default=None, help="Any sequence time inside the clip")
+    pgs.add_argument("--from", dest="from_s", type=float, default=None)
+    pgs.add_argument("--to", dest="to_s", type=float, default=None)
+    pgs.add_argument("--mode", choices=["inside", "overlap"], default="inside",
+                     help="With --from/--to: inside (default) = clips entirely in the range; overlap = reaching into it")
+    pgs.add_argument("--smoothness", type=float, default=0.5, help="Gyroflow smoothness 0.01-1 (default 0.5); lower = "
+                                                                  "less crop, more of the camera's movement kept")
+    pgs.add_argument("--max-zoom", dest="max_zoom", type=float, default=130.0,
+                     help="Most Gyroflow may zoom in, percent 100-300 (default 130)")
+    pgs.add_argument("--gyroflow", default=None, help="Gyroflow.exe or its folder (remembered in settings.json)")
+    pgs.add_argument("--out-dir", dest="out_dir", default=None,
+                     help="Folder for the renders (default: stabilised\\ beside each camera file)")
+    pgs.add_argument("--bin", default="Stabilised", help="Bin for the renders (default Stabilised)")
+    pgs.add_argument("--handles", type=float, default=2.0, help="Keep only the used part of a new render, with this many "
+                                                                "seconds on each side (default 2; 60 = nearly all)")
+    pgs.add_argument("--skip-under", dest="skip_under", type=float, default=None, metavar="PX",
+                     help="Leave clips alone that shake less than this (shakePx in the dry run)")
+    pgs.add_argument("--dry-run", action="store_true", help="Read the motion data and report the shake; change nothing")
+    pgs.add_argument("--label", default=None)
+    pgs.add_argument("--expect-seq", **expect_seq)
+
     pcc = add("conform_captions", help="Trim caption-movie pieces so no line flashes in or gets cut at a cut point")
     pcc.add_argument("--track", required=True, help="Caption track, e.g. V3")
     pcc.add_argument("--srt", required=True, help="SRT of the caption lines (times = the caption movie's time)")
@@ -530,6 +607,54 @@ def build_parser(only: str | None = None) -> argparse.ArgumentParser:
     pea.add_argument("--track", action="append", default=None, help="Audio track(s) for the shadow mix (default A1)")
     pea.add_argument("--render", action="store_true", help="Render Premiere's own mix (export_sequence)")
     pea.add_argument("--preset", default=None)
+    pea.add_argument("--rate", type=int, default=None, help="Sample rate in Hz (default 16000; 48000 to hand over)")
+    pea.add_argument("--channels", type=int, default=1, help="With --render: channels, e.g. 2 (default 1)")
+
+    pcg = add("copy_grade", help="Copy the Lumetri sliders from the clips of one sequence onto the same footage in another "
+                                 "(EN and CN cut), matched by media file and source range")
+    pcg.add_argument("--from-seq", dest="from_seq", required=True, metavar="NAME", help="The graded sequence")
+    pcg.add_argument("--to-seq", dest="to_seq", required=True, metavar="NAME", help="The sequence to grade the same way")
+    pcg.add_argument("--track", action="append", default=None, help="Only these video tracks of the target (default all)")
+    pcg.add_argument("--dry-run", action="store_true", help="Name the matches; change nothing")
+    pcg.add_argument("--label", default=None)
+
+    psi = add("swap_item", help="Swap a new version of a graphic, caption movie or render into every piece the old one was "
+                                "cut into, in one or more sequences")
+    psi.add_argument("--old", required=True, help='The item to replace, "name" or "bin/name"')
+    psi.add_argument("--new", default=None, help="The item to put in its place")
+    psi.add_argument("--new-file", dest="new_file", default=None, help="... or a file to import and put in its place")
+    psi.add_argument("--bin", default=None, help="With --new-file: the bin to import into (default: the old item's)")
+    psi.add_argument("--seq", action="append", default=None, metavar="NAME", help="A sequence (repeat; default the active one)")
+    psi.add_argument("--all-sequences", action="store_true", help="Every sequence but the restore points")
+    psi.add_argument("--track", action="append", default=None, help="Only these video tracks (default all)")
+    psi.add_argument("--remove-old", action="store_true", help="Then take the old item out of the project (never off disk)")
+    psi.add_argument("--no-restore-point", action="store_true", help="Make no restore points (needed for --remove-old)")
+    psi.add_argument("--dry-run", action="store_true", help="List the pieces; change nothing")
+    psi.add_argument("--label", default=None)
+
+    pis = add("in_sequences", help="Run the same command in several sequences (EN and CN cut): tried in all of them first "
+                                   "when the command has --dry-run, with a restore point of each")
+    pis.add_argument("--seq", action="append", required=True, metavar="NAME", help="A sequence (give it at least twice)")
+    pis.add_argument("--run", required=True, metavar="COMMAND",
+                     help='The command line, e.g. "set_volume --track A1 --at 5 --db -3"')
+    pis.add_argument("--dry-run", action="store_true", help="Only try it in every sequence")
+    pis.add_argument("--no-restore-point", action="store_true", help="Make no restore points")
+
+    pdl = add("deliver", help="The finished file in one go: render, loudness, metadata out, checked, and a small phone copy")
+    pdl.add_argument("--output", required=True, help="The file to hand over (.mp4 or .mov)")
+    pdl.add_argument("--file", default=None, help="Finish this rendered file instead of rendering the active sequence")
+    pdl.add_argument("--preset", default=None, help=f'Encoder preset (default "{ops.DELIVER_PRESET}")')
+    pdl.add_argument("--bitrate", default=None, metavar="MBPS", help='As in export_video: "30", or "source"')
+    pdl.add_argument("--lufs", type=float, default=-14.0, help="Loudness to bring the sound to (default -14)")
+    pdl.add_argument("--no-loudness", action="store_true", help="Leave the sound as it is")
+    pdl.add_argument("--true-peak", type=float, default=-1.0, help="Highest true peak in dBTP (default -1)")
+    pdl.add_argument("--keep-metadata", action="store_true", help="Keep Premiere's metadata (project path, file names)")
+    pdl.add_argument("--phone", action="store_true", help="Also write <output>_phone.mp4 under --phone-mb")
+    pdl.add_argument("--phone-mb", type=float, default=30.0, help="Size limit of the phone copy (default 30)")
+    pdl.add_argument("--expect-seq", **expect_seq)
+    pdl.add_argument("--overwrite", action="store_true", help="Replace existing output files")
+    pdl.add_argument("--dry-run", action="store_true", help="Check preset, bitrate and paths; render nothing")
+    pdl.add_argument("--stall-seconds", type=float, default=180.0, help="As in export_video")
 
     plp = add("list_presets", help="Encoder presets (.epr) on disk: Premiere's own and yours, with their format")
     plp.add_argument("--format", default=None, help="Only this format, e.g. h264, hevc, quicktime, wav, mxf")
@@ -541,15 +666,19 @@ def build_parser(only: str | None = None) -> argparse.ArgumentParser:
     pev.add_argument("--output", default=None,
                      help="Output file; its extension must fit the format (.mp4 for H.264) (required unless --job)")
     pev.add_argument("--format", default=None, help="Narrow a preset name to this format (h264, quicktime, …)")
+    pev.add_argument("--bitrate", default=None, metavar="MBPS",
+                     help='Mbps for an H.264 / HEVC preset ("30"), or "source": as the footage on V1')
+    pev.add_argument("--media-encoder", choices=["queue", "start"], default=None,
+                     help="Hand it to Media Encoder instead: queue leaves it waiting there, start also starts all that waits")
+    pev.add_argument("--expect-seq", **expect_seq)
     pev.add_argument("--overwrite", action="store_true", help="Replace an existing output file")
-    pev.add_argument("--dry-run", action="store_true", help="Resolve the preset and check the paths; render nothing")
+    pev.add_argument("--dry-run", action="store_true", help="Check the preset and the paths; render nothing")
     pev.add_argument("--job", default=None, metavar="ID",
                      help="Wait for the render job ID (from --detach or EXPORT_STALLED) and check its file")
     pev.add_argument("--detach", action="store_true",
                      help="Return the render job at once (with --job: one look at it) instead of waiting")
     pev.add_argument("--stall-seconds", type=float, default=180.0,
-                     help="Give up waiting (EXPORT_STALLED) after this long with no progress, no panel event and no "
-                          "growth of the output file (default 180; there is no other time limit)")
+                     help="Give up waiting (EXPORT_STALLED) after this long without progress (default 180; no other limit)")
 
     paa = add("export_aaf", help="Export the active sequence as an AAF (a job; Premiere may hold it with its modal "
                                  "AAF export log until someone clicks OK) and check the file")
@@ -599,6 +728,13 @@ def build_parser(only: str | None = None) -> argparse.ArgumentParser:
     pae.add_argument("--dry-run", action="store_true")
     pae.add_argument("--label", default=None)
     pae.add_argument("--expect-seq", **expect_seq)
+
+    pen = add("effect_notes", help="What an effect's parameters mean, their scale and useful range: Adobe's own notes, read "
+                                   "from the installed Premiere (27.2 or newer); no panel needed")
+    pen.add_argument("--effect", default=None,
+                     help='Its name in English or in Premiere\'s language, or its match name ("AE.ADBE Drop Shadow")')
+    pen.add_argument("--search", default=None, help="Every parameter whose name or note holds this text")
+    pen.add_argument("--lang", default="en_US", help="Language of the notes, e.g. zh_CN (default en_US)")
 
     plep = add("list_effect_presets", help="Effect presets (.prfpset) on disk: Premiere's own and yours, with their "
                                            "effects and whether apply_preset can replay them")
@@ -668,6 +804,23 @@ def build_parser(only: str | None = None) -> argparse.ArgumentParser:
     pae_.add_argument("--project", default=None, help="Refuse unless the open After Effects project has this name")
     pae_.add_argument("--project-prefix", default=None, help="Refuse unless the open project's name starts with this")
 
+    pap = add("ae_place", help="Render an After Effects comp and put it into Premiere: in place of the old version "
+                               "everywhere, or at a time on a track")
+    pap.add_argument("--comp", required=True, help="The comp, by name or item id")
+    pap.add_argument("--output", required=True, help="The file to render, new (.mov)")
+    pap.add_argument("--template", default=None, help="Output module template (default: After Effects' QuickTime with alpha)")
+    pap.add_argument("--replace", default=None, metavar="ITEM", help='The Premiere item it replaces, "name" or "bin/name"')
+    pap.add_argument("--seq", action="append", default=None, metavar="NAME", help="With --replace: a sequence (repeat)")
+    pap.add_argument("--all-sequences", action="store_true", help="With --replace: every sequence but the restore points")
+    pap.add_argument("--remove-old", action="store_true", help="With --replace: take the old item out of the project")
+    pap.add_argument("--no-restore-point", action="store_true", help="With --replace: make no restore points")
+    pap.add_argument("--at", type=float, default=None, help="Place it at this sequence time (with --track)")
+    pap.add_argument("--track", default=None, help="The video track, e.g. V3 (what is under it there is overwritten)")
+    pap.add_argument("--bin", default=None, help="Import into this bin")
+    pap.add_argument("--timeout", type=float, default=1800.0, help="Seconds to wait for the render (default 1800)")
+    pap.add_argument("--expect-seq", **expect_seq)
+    pap.add_argument("--label", default=None)
+
     for name, sp in sub.choices.items():
         if name != "ae" and (spec.command(name) or {}).get("kind") == "write":  # a Premiere timeline fingerprint
             sp.add_argument("--expect-fingerprint", default=None, metavar="FP",
@@ -684,6 +837,9 @@ def run(action: str, kwargs: dict, rpc) -> dict:
         if expected:
             from . import items
             rpc = items.fingerprint_guard(rpc, expected)
+        elif action != "ae":
+            from . import transport
+            rpc = transport.pinned(rpc)  # the sequence the command began on is the one it finishes on
         data = getattr(ops, action)(rpc, **kwargs)
         if expected:
             rpc.verify()

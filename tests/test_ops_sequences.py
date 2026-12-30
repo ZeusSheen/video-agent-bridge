@@ -444,6 +444,31 @@ class PanelSequencesTest(unittest.TestCase):
                 self.assertEqual(listing["activeSequence"], "Sequence 01")
                 self.assertIn("EN/From clips", [e["path"] for e in bins["entries"]])
 
+    def test_create_from_media_keeps_a_dotted_name(self):
+        """Premiere cuts "Launch 0.8" to "Launch 0": the bridge renames it back (one transaction, as apply_ops builds it)
+        and reads the bin back by the name the sequence now has."""
+        steps = [apply([{"op": "sequence.create_from_media", "name": "Launch 0.8",
+                         "items": ["interview.mp4", "EN/title.mov"], "bin": "EN"}]), ("list_sequences", {})]
+        out = panel(steps, dict(LIVE, cutDotNames=True))
+        d, listing = (r["data"] if r["ok"] else self.fail(r) for r in out["replies"])
+        rb = d["results"][0]["readBack"]
+        self.assertEqual((rb["created"]["name"], rb["renamed"]["from"], rb["renamed"]["to"]),
+                         ("Launch 0.8", "Launch 0", "Launch 0.8"))
+        self.assertEqual((rb["bin"], d["results"][0]["verified"], d["verified"]), ("EN", True, True))
+        self.assertEqual(len(out["transactions"]), 1)
+        self.assertIn("Launch 0.8", [s["name"] for s in listing["sequences"]])
+        self.assertNotIn("Launch 0", [s["name"] for s in listing["sequences"]])
+
+    def test_a_direct_op_that_reads_back_wrong_says_undo_does_not_take_it_back(self):
+        out = panel([apply([{"op": "sequence.create_from_media", "name": "Launch 0.8", "items": ["interview.mp4"]}])],
+                    dict(LIVE, cutDotNames=True, renameIgnored=True))
+        r = out["replies"][0]
+        self.assertEqual((r["code"], r["outcome"]), ("VERIFY_FAILED", "committed"))
+        self.assertIn("Edit > Undo does not take back sequence.create_from_media", r["error"])
+        self.assertIn('"Launch 0"', r["error"])  # what is there now
+        self.assertEqual(r["data"]["results"][0]["readBack"]["renamed"]["now"], "Launch 0")
+        self.assertEqual(len(out["transactions"]), 1)  # the rename's attempt, which changed nothing
+
     def test_open_close_delete(self):
         out = panel([CLONE_STEP,
                      apply([{"op": "sequence.open", "sequence": CLONE}]), ("list_sequences", {}),

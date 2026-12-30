@@ -1,7 +1,8 @@
 /* A small stand-in for require("aftereffects") (27.1 build 71 shapes, measured with the AE probe): a project whose
  * items are 1-based, comps with 1-based layers, addComp / addSolid / addText, one undo group at a time that
  * records its label, and saveFrameToPng writing a stub file (through `writeFile`) and returning a DeferredCall-like
- * object. Knobs: { failAddText, noSaveFrame }. */
+ * object. Knobs: { failAddText, noSaveFrame, wholeFrames (a comp's duration is rounded to whole frames, as After Effects
+ * does at 59.94 fps), bitsPerChannel (the project's depth, 8 by default) }. */
 module.exports = function makeAE(knobs, writeFile) {
   knobs = knobs || {};
   let nextId = 1;
@@ -47,11 +48,13 @@ module.exports = function makeAE(knobs, writeFile) {
   const project = {
     file: null,
     activeItem: null,
+    bitsPerChannel: knobs.bitsPerChannel || 8,
     get numItems() { return items.length; },
     item(i) { return items[i - 1]; },
     items: {
       addComp(name, w, h, pa, dur, fps) {
         if (!record.open) throw new Error("outside an undo group");
+        if (knobs.wholeFrames) dur = Math.round(dur * fps) / fps;
         const c = makeComp(name, w, h, pa, dur, fps);
         items.push(c);
         return c;

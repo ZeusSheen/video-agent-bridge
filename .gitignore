@@ -21,6 +21,7 @@ frames/
 *.m4a
 *.png
 !plugin/icon.png
+!scripts/ccx_icons/*.png
 *.jpg
 *.srt
 *.vtt

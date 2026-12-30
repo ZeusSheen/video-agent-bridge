@@ -499,6 +499,7 @@ def replace_clip(rpc, track_idx: int, at: float, new: dict, *, src_in=None, src_
     if graphic:
         report["graphicComponents"] = graphic
     if dry_run:
+        _keep_name(rpc, report, track_idx=track_idx, mid=start + length / 2, old=old, label=label)
         return report
 
     span = {"videoTracks": [track_idx], "audioTracks": [], "fromSeconds": start - frame / 4,
@@ -517,7 +518,37 @@ def replace_clip(rpc, track_idx: int, at: float, new: dict, *, src_in=None, src_
                  drop_outside_keyframes=drop_outside_keyframes)
     except Exception as e:
         raise _partial(e, completed, report) from e
+    _keep_name(rpc, report, track_idx=track_idx, mid=start + length / 2, old=old, label=label)
     return report
+
+
+def _renamed_by_user(old: dict) -> str | None:
+    """The clip's own name when the user renamed it in the timeline (its name is not its project item's, with or
+    without the extension), else None."""
+    item = old.get("projectItem")
+    if not item or old.get("name") in (item, os.path.splitext(item)[0]):
+        return None
+    return old["name"]
+
+
+def _keep_name(rpc, report, *, track_idx, mid, old, label) -> None:
+    """Give the new clip the old clip's own name (clip.set_name, one apply_ops request). A missing op or a failed
+    one is a note: the swap itself is done. A dry run only says what would be kept."""
+    kept = _renamed_by_user(old)
+    if kept is None:
+        return
+    if report.get("dryRun"):
+        report["keptName"] = kept
+        report["notes"].append(f'dry run: the new clip would keep the timeline name "{kept}" (clip.set_name)')
+        return
+    op = {"op": "clip.set_name", "track": f"V{track_idx + 1}", "atSeconds": mid, "name": kept}
+    try:
+        rpc("apply_ops", {"ops": [op], "undoLabel": f"{label}: keep name {kept}"})
+    except BridgeError as e:
+        report["notes"].append(f'the new clip keeps its project item name, not "{kept}": clip.set_name failed '
+                               f"({e}); rename it by hand")
+        return
+    report["keptName"] = kept
 
 
 def _swap_in(rpc, report, completed, *, old, carried, new_name, new_bin, track_idx, start, length, want_end, s_in,

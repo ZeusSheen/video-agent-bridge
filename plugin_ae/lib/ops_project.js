@@ -14,11 +14,13 @@ module.exports = function (deps, shared) {
   const np = (path) => (core.nativePath ? core.nativePath(path) : path);
 
   // read-back tolerances: times snap to the comp's frames (25 fps: 1.5 s reads 1.52 s), colours are 8-bit (0.1 -> 26/255)
+  // a comp's duration is cut to whole frames (measured: 2.01 s at 59.94 fps -> 2.002 s)
+  const ONE_FRAME = (obj) => { const d = tryRead(() => obj.frameDuration); return typeof d === "number" && d > 0 ? d + 1e-3 : 1e-3; };
   const HALF_FRAME = (obj) => { const d = tryRead(() => obj.frameDuration); return typeof d === "number" && d > 0 ? d / 2 + 1e-6 : 1e-3; };
   const BYTE = () => 1 / 255 + 1e-6;
   const ITEM_SET = { name: {}, comment: {}, label: {}, selected: {} };
   const COMP_SET = Object.assign({}, ITEM_SET, {
-    width: {}, height: {}, pixelAspect: {}, duration: { tol: HALF_FRAME }, frameRate: {}, bgColor: { tol: BYTE }, displayStartTime: { tol: HALF_FRAME }, displayStartFrame: {},
+    width: {}, height: {}, pixelAspect: {}, duration: { tol: ONE_FRAME }, frameRate: {}, bgColor: { tol: BYTE }, displayStartTime: { tol: HALF_FRAME }, displayStartFrame: {},
     dropFrame: {}, draft3d: {}, frameBlending: {}, hideShyLayers: {}, motionBlur: {}, motionBlurAdaptiveSampleLimit: {},
     motionBlurSamplesPerFrame: {}, motionGraphicsTemplateName: {}, preserveNestedFrameRate: {}, preserveNestedResolution: {},
     renderer: { check: (v, comp, label) => {

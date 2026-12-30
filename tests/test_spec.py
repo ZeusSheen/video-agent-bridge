@@ -309,7 +309,10 @@ class SpecShapeTest(unittest.TestCase):
                 if not c["calls"]:  # Python only (list_presets): a read that needs no panel
                     self.assertEqual((c["kind"], c["requirePanel"], c["minProtocol"]), ("read", False, 1))
                 elif c["kind"] == "read":
-                    self.assertEqual({kinds[x] for x in c["calls"]}, {"read"})
+                    # export_video --media-encoder hands the sequence over with apply_ops export.* ops: the project
+                    # itself does not change
+                    calls = [x for x in c["calls"] if (c["name"], x) != ("export_video", "apply_ops")]
+                    self.assertEqual({kinds[x] for x in calls}, {"read"})
                 else:
                     self.assertIn("write", {kinds[x] for x in c["calls"]})
 

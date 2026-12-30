@@ -37,7 +37,7 @@
  *   connection    stdin {steps: [...], ...as call}: drives the socket main.js opened at load (a stub) and the page.
  *                 Steps: {open: true} | {message: string or object} | {close: {code, reason} or null} |
  *                 {throwingMessage: true} (an event whose data getter throws) | {click: element id} |
- *                 {pair: true | {token?, brokerProof?: "bad"|"none", stop?: "challenge", update?}} (play a 0.7
+ *                 {pair: true | {token?, brokerProof?: "bad"|"none", stop?: "challenge", update?, folder?}} (play a 0.7
  *                 broker: send the challenge, check the panel's proof (out.pairing), send "registered" with the
  *                 broker's proof - wrong with "bad", none with "none" - unless stop: "challenge") |
  *                 {fire: "error"|"unhandledrejection"|"beforeunload"|..., message?} (global listeners) | {safely: "sync"|"async"} (a throwing callback
@@ -282,6 +282,7 @@ async function pairStep(sock, opts, mocks, counts) {
   if (opts.stop === "challenge") return;
   const registered = { event: "registered", broker: typeof opts.broker === "string" ? opts.broker : "0.0.0",
     update: has(opts, "update") ? opts.update : null };
+  if (has(opts, "folder")) registered.folder = opts.folder;
   if (opts.brokerProof === "bad") registered.proof = "0".repeat(64);
   else if (opts.brokerProof !== "none") registered.proof = hmacHex(token, `ppro-agent-bridge/1 broker panel ${hello.nonce} ${BROKER_NONCE}`);
   sock.onmessage({ data: JSON.stringify(registered) });

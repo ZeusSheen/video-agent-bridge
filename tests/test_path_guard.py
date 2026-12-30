@@ -32,9 +32,10 @@ UNC = B * 2 + HOST + B + "share" + B
 
 # Options that name a file or folder (checked), and the string options that do not.
 PATH_DESTS = {"output", "dir", "sheet", "plan", "media_root", "report", "file", "srt", "render_dir", "preset",
-              "json_file", "ops", "params", "path", "to", "words", "out_dir", "diff", "video_mixdown_preset",
+              "json_file", "ops", "params", "path", "to", "words", "out_dir", "diff", "video_mixdown_preset", "gyroflow",
+              "new_file",
               "json"}  # ae --json: apply_ops' ops, inline or a file
-NON_PATH_DESTS = {"as_name", "only_name", "track", "name", "label", "expect_seq", "expect_fingerprint", "comment", "color", "match_name", "bin",
+NON_PATH_DESTS = {"bitrate", "from_seq", "to_seq", "old", "new", "seq", "run", "comp", "template", "replace", "effect", "lang", "box", "offset", "on", "vtrack", "as_name", "only_name", "track", "name", "label", "expect_seq", "expect_fingerprint", "comment", "color", "match_name", "bin",
                   "only", "locale", "search", "captions", "format", "job", "item", "with_item", "atrack",
                   "skip_effects", "guid", "language", "at", "extend",
                   "lut", "like",  # set_input_lut: a LUT's id or name (looked up, never opened) and a project item
@@ -125,6 +126,11 @@ class PathGuardTest(unittest.TestCase):
             ("export_transcript", "output"): ["export_transcript", "--output", UNC + "t.json"],
             ("import_transcript", "file"): ["import_transcript", "--item", "x", "--file", UNC + "t.json"],
             ("transcribe_clip", "output"): ["transcribe_clip", "--item", "x", "--output", UNC + "t.json"],
+            ("swap_item", "new_file"): ["swap_item", "--old", "title.mov", "--new-file", UNC + "v2.mov"],
+            ("ae_place", "output"): ["ae_place", "--comp", "Card", "--output", UNC + "card.mov"],
+            ("deliver", "output"): ["deliver", "--output", UNC + "film.mp4"],
+            ("deliver", "file"): ["deliver", "--output", str(Path(t) / "film.mp4"), "--file", UNC + "raw.mp4"],
+            ("deliver", "preset"): ["deliver", "--output", str(Path(t) / "film.mp4"), "--preset", UNC + "p.epr"],
             ("import_media", "path"): ["import_media", "--path", UNC + "a.mp4"],
             ("open_project", "path"): ["open_project", "--path", UNC + "a.prproj"],
             ("apply_plan", "plan"): ["apply_plan", UNC + "plan.json", "--dry-run"],
@@ -164,6 +170,9 @@ class PathGuardTest(unittest.TestCase):
             ("export_aaf", "video_mixdown_preset"): ["export_aaf", "--output", str(cls.tmp / "c.aaf"),
                                                      "--video-mixdown-preset", UNC + "p.epr"],
             ("export_xml", "output"): ["export_xml", "--output", UNC + "c.xml"],
+            ("gyro_stabilize", "gyroflow"): ["gyro_stabilize", "--track", "V1", "--at", "1", "--gyroflow",
+                                             UNC + "Gyroflow.exe"],
+            ("gyro_stabilize", "out_dir"): ["gyro_stabilize", "--track", "V1", "--at", "1", "--out-dir", UNC + "stab"],
             ("list_effect_presets", "file"): ["list_effect_presets", "--file", UNC + "x.prfpset"],
             ("apply_preset", "file"): ["apply_preset", "--track", "V1", "--at", "1", "--preset", "n", "--file",
                                        UNC + "x.prfpset"],

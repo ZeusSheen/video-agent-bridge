@@ -99,6 +99,15 @@ def rpc(action, params=None):
     return _transport._data(action, asyncio.run(_g("call")(action, params or {})))
 
 
+def _guarded(action, params, guard=None):
+    """The raw reply envelope of a request with a project guard (`ae --project / --project-prefix`)."""
+    url = _g("BROKER_URL")
+    return _transport.call_sync(action, params or {}, url=url if url != _IMPORT_URL else None, guard=guard)
+
+
+rpc.call = _guarded
+
+
 def _probe_media(path):
     """ppro.probe_media, looked up when called: main passes this, so a command that probes nothing never imports
     ppro_bridge.media."""

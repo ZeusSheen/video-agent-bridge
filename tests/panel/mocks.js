@@ -396,7 +396,7 @@ function createMocks(options) {
     async getMedia() { const d = this._duration; return { getDuration() { return TickTime.createWithSeconds(d); } }; }
     async getInPoint() { const r = this._range || this._subRange; return TickTime.createWithSeconds(r ? r.in : 0); }
     async getOutPoint() { const r = this._range || this._subRange; return TickTime.createWithSeconds(r ? r.out : this._duration); }
-    createSetNameAction(name) { return makeAction("createSetNameAction", () => { this.name = name; }); }
+    createSetNameAction(name) { return makeAction("createSetNameAction", () => { if (!knobs.renameIgnored) this.name = name; }); }
     createSetColorLabelAction(i) { return makeAction("createSetColorLabelAction", () => { this._label = i; }); }
     async getColorLabelIndex() { return this._label === undefined ? 0 : this._label; }
     createSetInOutPointsAction(inT, outT) {
@@ -1710,7 +1710,9 @@ function createMocks(options) {
   project.createSequenceFromMedia = async function (name, items, bin) {
     if (typeof name !== "string" || !Array.isArray(items) || !items.every((it) => it && it.__kind === "clip") ||
         (bin !== undefined && (!bin || bin.__kind !== "folder"))) throw new Error("Illegal Parameter type");
-    const seq = unwrapSeq(await newSequence(name, bin, "createSequenceFromMedia"));
+    // knobs.cutDotNames: Premiere cuts a sequence name at its last dot ("Launch 0.8" becomes "Launch 0")
+    const made = knobs.cutDotNames && name.lastIndexOf(".") > 0 ? name.slice(0, name.lastIndexOf(".")) : name;
+    const seq = unwrapSeq(await newSequence(made, bin, "createSequenceFromMedia"));
     let at = 0;
     for (const it of items) {
       place(seq, it, TickTime.createWithSeconds(at), 0, 0);

@@ -328,6 +328,39 @@ def _request(action: str, params: dict | None, *, url: str | None = None, guard:
     return _data(action, call_sync(action, params or {}, url=url, guard=guard))
 
 
+SWITCHES = {"set_active_sequence", "open_project"}  # actions that make another sequence the active one on purpose
+
+
+def pinned(base):
+    """`base`, with every request after the command's first get_sequence pinned to that sequence (guard sequenceGuid): the
+    panel refuses it (SEQUENCE_MISMATCH) when a click in Premiere or another client of the bridge has made another
+    sequence active in between. Seen on real jobs: five swaps landed in the English cut (21 Dec 2026), and an export
+    wrote one film under another's name. An action that switches on purpose lifts the pin. `base` itself is returned
+    when it cannot carry a guard (a test stub)."""
+    if base is rpc:
+        def send(action, params, guard):
+            return _request(action, params, guard=guard)
+    elif callable(getattr(base, "call", None)):
+        def send(action, params, guard):
+            return _data(action, base.call(action, params, guard=guard))
+    else:
+        return base
+    pin = {"guid": None}
+
+    def call(action, params=None):
+        ae = action.startswith("ae.")
+        data = send(action, params, {"sequenceGuid": pin["guid"]}) if pin["guid"] and not ae else base(action, params)
+        if action in SWITCHES or (action == "apply_ops" and any(str(o.get("op", "")).startswith(("sequence.", "project."))
+                                                              for o in (params or {}).get("ops") or [] if isinstance(o, dict))):
+            pin["guid"] = None
+        elif action == "get_sequence" and not pin["guid"]:
+            pin["guid"] = data.get("guid") or None
+        return data
+
+    call.call = getattr(base, "call", None)
+    return call
+
+
 def rpc(action: str, params: dict | None = None) -> dict:
     """Call the panel and return `data`, raising BridgeError (code, outcome, data, sent, retryable) on failure."""
     return _request(action, params)

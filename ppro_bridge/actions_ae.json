@@ -160,6 +160,59 @@
    ]
   },
   {
+   "name": "ae.open_project",
+   "kind": "write",
+   "since": "0.9.1",
+   "timeoutSeconds": 120,
+   "capability": null,
+   "allowedWhenStuck": false,
+   "allowedWhenDenied": false,
+   "readOnly": false,
+   "destructive": false,
+   "idempotent": true,
+   "caution": "closes the project that is open and opens another",
+   "doc": "Open an After Effects project (Application#openFast), with After Effects' dialogs suppressed. The open project is closed, so the request is refused while it has unsaved changes or a render runs: nothing is ever discarded. A project that is already open is left alone (alreadyOpen). Open only a project the user named. Read back: the open project's file.",
+   "params": {
+    "path": {
+     "type": "string",
+     "required": true,
+     "localPath": true,
+     "extensions": [
+      ".aep"
+     ],
+     "doc": "The .aep to open"
+    }
+   },
+   "reply": [
+    "opened",
+    "alreadyOpen",
+    "file",
+    "before",
+    "numItems"
+   ]
+  },
+  {
+   "name": "ae.new_project",
+   "kind": "write",
+   "since": "0.9.1",
+   "timeoutSeconds": 120,
+   "capability": null,
+   "allowedWhenStuck": false,
+   "allowedWhenDenied": false,
+   "readOnly": false,
+   "destructive": false,
+   "idempotent": false,
+   "caution": "closes the project that is open and starts an empty one",
+   "doc": "Start an empty After Effects project (Application#newProject), with After Effects' dialogs suppressed. Refused while the open project has unsaved changes or a render runs. It has no file until ae.save_project with a path. Read back: no file, no items.",
+   "params": {},
+   "reply": [
+    "created",
+    "file",
+    "before",
+    "numItems"
+   ]
+  },
+  {
    "name": "ae.query",
    "kind": "read",
    "since": "0.9.0",
@@ -600,7 +653,7 @@
      ]
     },
     "fonts": {
-     "doc": "Installed fonts (PostScript, family, style names; substitutes; Adobe Fonts): one PostScript name, a family (and style), or all (max); plus the missing or substituted ones.",
+     "doc": "Installed fonts (PostScript, family, style names; substitutes; Adobe Fonts): one PostScript name, a family (and style), or all (max); plus the missing or substituted ones; variable: true lists the variable fonts with their axes.",
      "properties": {
       "postScriptName": {
        "type": "string"
@@ -616,6 +669,11 @@
        "minimum": 1,
        "maximum": 5000,
        "default": 300
+      },
+      "variable": {
+       "type": "boolean",
+       "default": false,
+       "doc": "Only variable fonts (each once, with its axes: tag, name, min, max, default)"
       }
      }
     },
@@ -700,8 +758,8 @@
    "readOnly": false,
    "destructive": false,
    "idempotent": false,
-   "caution": "renders every QUEUED render queue item to its output file (After Effects keeps working; ae query render_status follows it)",
-   "doc": "Start rendering After Effects' render queue (RenderQueue#renderAsync) without blocking. renderAsync renders every QUEUED item, so items must name exactly the QUEUED ones (refused otherwise). Refused while a render runs, when an item's output module has no file, or when an output file exists already (After Effects would stop on an overwrite dialog). The blocking RenderQueue#render and Media Encoder are not used. Not an undo step. Reply: a jobId, the items and files; ae query render_status reports progress, ae.render_stop stops it.",
+   "caution": "renders every QUEUED render queue item to its output file (After Effects keeps working; ae query render_status follows it; mediaEncoder start: every job waiting in Media Encoder starts)",
+   "doc": "Start rendering After Effects' render queue (RenderQueue#renderAsync) without blocking. renderAsync renders every QUEUED item, so items must name exactly the QUEUED ones (refused otherwise). Refused while a render runs, when an item's output module has no file, or when an output file exists already (After Effects would stop on an overwrite dialog). The blocking RenderQueue#render is not used. With mediaEncoder the items go to Media Encoder: it encodes with the preset it used last, NOT with the output module's settings (an alpha channel is lost with an H.264 preset), beside the output module's file, adds _1 rather than overwrite, and works from a copy of the project (a folder <project>.aep_AME beside it); render_status says when it has them, its own log says when a file is done. Not an undo step. Reply: a jobId, the items and files; ae query render_status reports progress, ae.render_stop stops it.",
    "params": {
     "items": {
      "type": "array",
@@ -712,6 +770,14 @@
       "minimum": 1
      },
      "doc": "The rqIndex of every QUEUED item, exactly (ae query render_queue): renderAsync renders them all"
+    },
+    "mediaEncoder": {
+     "type": "string",
+     "enum": [
+      "queue",
+      "start"
+     ],
+     "doc": "Hand the items to Adobe Media Encoder instead, so After Effects stays free: queue leaves them waiting there, start also starts its queue (everything waiting in it, the user's own jobs too)"
     }
    },
    "reply": [
@@ -872,7 +938,7 @@
          }
         },
         "readBack": "a comp with that name that was not there before: id, size, duration, frame rate",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "comp.set": {
         "doc": "Set a composition's settings; enum-free (renderer: one of the comp's renderers).",
@@ -1023,7 +1089,7 @@
          }
         },
         "readBack": "every setting given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -1049,7 +1115,7 @@
          }
         },
         "readBack": "the new comp (another id)",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -1114,7 +1180,7 @@
          ]
         ],
         "readBack": "the new child's matchName (and name)",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.remove": {
         "doc": "Remove an effect, mask, shape group or other removable property (PropertyBase#remove).",
@@ -1166,7 +1232,7 @@
          ]
         ],
         "readBack": "one sibling fewer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "removes": true
        },
        "property.duplicate": {
@@ -1219,7 +1285,7 @@
          ]
         ],
         "readBack": "the copy's matchName",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.move_to": {
         "doc": "Move an effect, mask or shape group to another 1-based index in its group (PropertyBase#moveTo).",
@@ -1276,7 +1342,7 @@
          ]
         ],
         "readBack": "its index",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "mask.add": {
         "doc": "Draw a mask on a layer from vertices (and tangents), with its mode, name and inversion.",
@@ -1356,6 +1422,43 @@
          "inverted": {
           "type": "boolean"
          },
+         "feather": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "segment": {
+             "type": "integer",
+             "minimum": 0,
+             "required": true,
+             "doc": "0: from vertex 1 to vertex 2, 1: from vertex 2 to 3, ..."
+            },
+            "at": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1,
+             "required": true,
+             "doc": "Where along the segment"
+            },
+            "radius": {
+             "type": "number",
+             "required": true,
+             "doc": "Pixels: positive softens outwards, negative inwards, 0 holds a hard edge there"
+            },
+            "hold": {
+             "type": "boolean",
+             "default": false,
+             "doc": "Keep this radius until the next point"
+            },
+            "tension": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            }
+           }
+          },
+          "doc": "Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)"
+         },
          "layerRef": {
           "type": "string",
           "minLength": 1,
@@ -1376,8 +1479,8 @@
           "compRef"
          ]
         ],
-        "readBack": "the mask's shape and settings",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "readBack": "the mask's shape, feather points and settings",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "mask.set": {
         "doc": "Set a mask's mode, inversion, feather falloff, motion blur, colour, lock, RotoBezier, name.",
@@ -1484,7 +1587,7 @@
          ]
         ],
         "readBack": "every setting given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "shape.set_path": {
         "doc": "Set a path property (a mask's \"ADBE Mask Shape\", a shape's \"ADBE Vector Shape\") from vertices and tangents; with atSeconds, a key there.",
@@ -1558,6 +1661,43 @@
           "type": "number",
           "minimum": 0
          },
+         "feather": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "segment": {
+             "type": "integer",
+             "minimum": 0,
+             "required": true,
+             "doc": "0: from vertex 1 to vertex 2, 1: from vertex 2 to 3, ..."
+            },
+            "at": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1,
+             "required": true,
+             "doc": "Where along the segment"
+            },
+            "radius": {
+             "type": "number",
+             "required": true,
+             "doc": "Pixels: positive softens outwards, negative inwards, 0 holds a hard edge there"
+            },
+            "hold": {
+             "type": "boolean",
+             "default": false,
+             "doc": "Keep this radius until the next point"
+            },
+            "tension": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            }
+           }
+          },
+          "doc": "Variable-width feather: points on the path with a width each (give the hard sides points of radius 0, near both ends of the side)"
+         },
          "layerRef": {
           "type": "string",
           "minLength": 1,
@@ -1578,8 +1718,8 @@
           "compRef"
          ]
         ],
-        "readBack": "the path's vertices and closed",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "readBack": "the path's vertices, closed and feather points",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "layer.add_solid": {
         "doc": "A solid layer on top of a composition (LayerCollection#addSolid); the comp's size and duration unless given.",
@@ -1626,7 +1766,7 @@
          }
         },
         "readBack": "the comp's top layer: its name, and the solid source's colour",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1659,7 +1799,7 @@
          }
         },
         "readBack": "the comp's top layer: a text layer whose source text is that text",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1695,7 +1835,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1727,7 +1867,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1769,7 +1909,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1811,7 +1951,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1857,7 +1997,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1893,7 +2033,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1938,7 +2078,7 @@
          }
         },
         "readBack": "the new layer",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -1984,7 +2124,7 @@
          }
         },
         "readBack": "the new layer's source is that item",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "comp",
@@ -2027,7 +2167,7 @@
          }
         },
         "readBack": "the new comp with as many layers",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerIds",
@@ -2075,7 +2215,7 @@
          }
         },
         "readBack": "a new layer (another id)",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2122,7 +2262,7 @@
          }
         },
         "readBack": "the layer id is gone",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2187,7 +2327,7 @@
          }
         },
         "readBack": "its index",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2243,7 +2383,7 @@
          }
         },
         "readBack": "the other comp's top layer has its name",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2299,7 +2439,7 @@
          }
         },
         "readBack": "both halves' in / out",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2360,7 +2500,7 @@
          }
         },
         "readBack": "its parent's id",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2431,7 +2571,7 @@
          }
         },
         "readBack": "trackMatteType (and matte id)",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2495,7 +2635,7 @@
          }
         },
         "readBack": "its source id",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2774,7 +2914,7 @@
          }
         },
         "readBack": "every property given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "layerId",
@@ -2820,7 +2960,7 @@
          }
         },
         "readBack": "every property given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -2847,7 +2987,7 @@
          }
         },
         "readBack": "the new folder",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "item.move_to_folder": {
         "doc": "Move an item into a folder (folderId 0 = the root folder).",
@@ -2873,7 +3013,7 @@
          }
         },
         "readBack": "its folder's id",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -2945,7 +3085,7 @@
          }
         },
         "readBack": "the new item",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "item.import_placeholder": {
         "doc": "A placeholder item (Project#importPlaceholder).",
@@ -2976,7 +3116,7 @@
          }
         },
         "readBack": "the new item",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "footage.set": {
         "doc": "Set footage's name, comment, label, selection or proxy use.",
@@ -3016,7 +3156,7 @@
          }
         },
         "readBack": "every property given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3052,7 +3192,7 @@
          }
         },
         "readBack": "its file",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3105,7 +3245,7 @@
          }
         },
         "readBack": "its solid colour",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3152,7 +3292,7 @@
          }
         },
         "readBack": "its name",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3254,7 +3394,7 @@
          }
         },
         "readBack": "useProxy",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3349,7 +3489,7 @@
          }
         },
         "readBack": "every property given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3388,7 +3528,7 @@
          }
         },
         "readBack": "alpha mode and pulldown after",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "requireOneOf": [
          [
           "itemId",
@@ -3529,7 +3669,7 @@
          }
         },
         "readBack": "every setting given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "caution": "changes how the whole project renders"
        },
        "project.auto_fix_expressions": {
@@ -3655,7 +3795,7 @@
          ]
         ],
         "readBack": "the property's value",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.set_value_at_time": {
         "doc": "Set the value at a time, adding a key there or changing the one there (Property#setValueAtTime).",
@@ -3724,7 +3864,7 @@
          ]
         ],
         "readBack": "the key at that time (half a frame) and its value",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.set_values_at_times": {
         "doc": "Set several keys at once (Property#setValuesAtTimes).",
@@ -3799,7 +3939,7 @@
          ]
         ],
         "readBack": "a key at every time with its value",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.add_key": {
         "doc": "Add a key at a time with the value the property has there (Property#addKey).",
@@ -3862,7 +4002,7 @@
          ]
         ],
         "readBack": "a key at that time",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.remove_key": {
         "doc": "Remove the key at a time (half a frame either way).",
@@ -3925,7 +4065,7 @@
          ]
         ],
         "readBack": "no key at that time any more",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.set_key": {
         "doc": "Change the key at a time: its value (setValueAtKey), interpolation (setInterpolationTypeAtKey), temporal eases (setTemporalEaseAtKey), spatial tangents (setSpatialTangentsAtKey), roving, label, selected, temporal / spatial continuous and auto-Bezier. Only the fields given change.",
@@ -4086,7 +4226,7 @@
          ]
         ],
         "readBack": "the key at that time, every field given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.set_expression": {
         "doc": "Set (or clear with \"\") a property's expression. After Effects runs expressions in its own engine; a refused expression changes nothing.",
@@ -4152,7 +4292,7 @@
          ]
         ],
         "readBack": "expression, expressionEnabled, and no expressionError",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "caution": "an expression is code After Effects runs on every frame"
        },
        "property.set_attr": {
@@ -4230,7 +4370,7 @@
          ]
         ],
         "readBack": "every attribute given",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.add_to_mogrt": {
         "doc": "Add a property to its comp's Essential Graphics panel, so a Motion Graphics template exposes it (Property#addToMotionGraphicsTemplate, or ...As with name); checked first with canAddToMotionGraphicsTemplate.",
@@ -4292,7 +4432,7 @@
          ]
         ],
         "readBack": "After Effects reports it added",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.separate_dimensions": {
         "doc": "Split a Position-like property into X / Y (/ Z) properties, or join them (dimensionsSeparated). Keys move with it, same times and values (measured); refused while a key is roving (After Effects retimes roving keys).",
@@ -4354,7 +4494,7 @@
          ]
         ],
         "readBack": "the state, and every key time before = after",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "property.set_dropdown_items": {
         "doc": "Set the items of a Dropdown Menu Control (setPropertyParameters on its menu property: add the effect \"ADBE Dropdown Control\", then address its property 1).",
@@ -4420,7 +4560,7 @@
          ]
         ],
         "readBack": "the menu's items",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "comp.set_mogrt_control_name": {
         "doc": "Rename a control of the comp's Essential Graphics (setMotionGraphicsControllerName; 1-based, ae query mogrt_controls).",
@@ -4455,7 +4595,7 @@
          ]
         ],
         "readBack": "the control's name",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "marker.add": {
         "doc": "Add a marker at a time on a comp (markerProperty) or, with layerId, on a layer: comment, duration, label, chapter, URL, frame target, cue point; refused where a marker is already (marker.set).",
@@ -5351,7 +5491,7 @@
          ]
         ],
         "readBack": "every setting given, read from a fresh Source Text",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "text.set_range": {
         "doc": "Style a range of characters (TextDocument#characterRange(start, end)): font, size, colours, faux bold / italic, caps, baseline, tracking and the rest.",
@@ -5610,7 +5750,7 @@
          ]
         ],
         "readBack": "every setting given, read from the same range of a fresh Source Text",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "project.replace_font": {
         "doc": "Replace one font with another everywhere in the project (Project#replaceFont); both by installed PostScript name.",
@@ -5625,7 +5765,7 @@
          }
         },
         "readBack": "the project no longer uses the old font",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17",
         "caution": "changes the font of every text layer that uses it"
        },
        "text.reset_style": {
@@ -5692,7 +5832,101 @@
          ]
         ],
         "readBack": "no default to compare with: the style after the reset is returned",
-        "evidence": "live: tests/live/ae_live.py, aftereffects 27.1x71 on 2026-12-12"
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
+       },
+       "text.animate_axis": {
+        "doc": "Animate (or set) an axis of a variable font: the text, or only characters start to end of it, goes from thin to bold (wght), narrow to wide (wdth), upright to slanted (slnt). Makes a text animator with the axis in the font's own units; the rest of the text keeps its look. The layer's font must be variable (query fonts, variable: true).",
+        "properties": {
+         "layerId": {
+          "type": "integer",
+          "minimum": 1,
+          "doc": "The text layer by its id"
+         },
+         "compId": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "comp": {
+          "type": "string"
+         },
+         "layer": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "layerName": {
+          "type": "string"
+         },
+         "axis": {
+          "type": "string",
+          "required": true,
+          "minLength": 4,
+          "maxLength": 4,
+          "doc": "The axis tag: wght, wdth, slnt, opsz ..."
+         },
+         "value": {
+          "type": "number",
+          "doc": "One value for all the time (or keys)"
+         },
+         "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "type": "object",
+           "properties": {
+            "t": {
+             "type": "number",
+             "minimum": 0,
+             "required": true,
+             "doc": "Comp seconds"
+            },
+            "value": {
+             "type": "number",
+             "required": true
+            }
+           }
+          },
+          "doc": "Linear keys; ease them afterwards with property.set_key on readBack.property"
+         },
+         "start": {
+          "type": "integer",
+          "minimum": 0,
+          "doc": "First character (0: the first)"
+         },
+         "end": {
+          "type": "integer",
+          "minimum": 1,
+          "doc": "The character after the last one"
+         },
+         "name": {
+          "type": "string",
+          "doc": "The animator's name"
+         },
+         "layerRef": {
+          "type": "string",
+          "minLength": 1,
+          "doc": "In place of layerId: the handle (\"as\") of an earlier op in this request"
+         },
+         "compRef": {
+          "type": "string",
+          "minLength": 1,
+          "doc": "In place of compId: the handle (\"as\") of an earlier op in this request"
+         }
+        },
+        "requireOneOf": [
+         [
+          "layerId",
+          "compId",
+          "comp",
+          "layerRef",
+          "compRef"
+         ],
+         [
+          "value",
+          "keys"
+         ]
+        ],
+        "readBack": "the property's path, its values at the keys and the character range",
+        "evidence": "live: tests/live/ae_live.py, aftereffects 27.2x6 on 2026-12-17"
        },
        "viewer.open": {
         "doc": "Open a comp (compId / comp), a comp or footage item (itemId) or an AV layer (layerId, its Layer viewer) in a viewer (openInViewer).",
@@ -5919,6 +6153,8 @@
     "ae.inspect",
     "ae.frame",
     "ae.save_project",
+    "ae.open_project",
+    "ae.new_project",
     "ae.query",
     "ae.render",
     "ae.render_stop",

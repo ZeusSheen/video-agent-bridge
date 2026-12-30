@@ -2952,5 +2952,28 @@ class OpenProjectTest(unittest.TestCase):
         self.assertEqual((cm.exception.code, cm.exception.outcome), ("VERIFY_FAILED", "committed"))
 
 
+class PingProbesOnceTest(unittest.TestCase):
+    """A panel that was just loaded has looked at nothing yet: ping asks it to look, once."""
+
+    def pings(self, first, **more):
+        calls = []
+
+        def rpc(action, params=None):
+            calls.append(dict(params or {}))
+            caps = {k: True for k in "abcde"} if (params or {}).get("probe") else first
+            return dict({"version": "0", "plugin": "p", "capabilities": caps}, **more)
+        data = ops.ping(rpc)
+        return calls, data["capabilities"]
+
+    def test_only_when_most_is_unknown(self):
+        calls, caps = self.pings({k: "unknown" for k in "abcde"})
+        self.assertEqual((calls, set(caps.values())), ([{}, {"probe": True}], {True}))
+        self.assertEqual(self.pings({"a": True, "b": "unknown"})[0], [{}])
+
+    def test_never_on_a_stuck_or_denied_panel(self):
+        for more in ({"stuck": {"action": "x"}}, {"denied": {"reason": "x"}}):
+            self.assertEqual(self.pings({k: "unknown" for k in "abcde"}, **more)[0], [{}])
+
+
 if __name__ == "__main__":
     unittest.main()

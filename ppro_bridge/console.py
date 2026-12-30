@@ -33,3 +33,13 @@ def isolated_flags(executable=None) -> list[str]:
     sys.path and run any .pth or usercustomize planted there (QA-8) -, [] for any other Python, whose user site may
     hold the bridge's own packages (pip install --user)."""
     return ["-I"] if bundled_python(executable) else []
+
+
+def pip_command(*packages: str, executable=None) -> str:
+    """The command that installs `packages` for this bridge, to show to the user. The installer's own Python is not on
+    PATH, so there it is named in full (python.exe, also when pythonw.exe runs), isolated like every start of it."""
+    exe = Path(executable or sys.executable)
+    names = " ".join(packages)
+    if not isolated_flags(exe):
+        return f"python -m pip install {names}"
+    return f'& "{exe.with_name("python.exe")}" {" ".join(isolated_flags(exe))} -m pip install {names}  (in PowerShell)'

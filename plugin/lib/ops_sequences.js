@@ -489,15 +489,24 @@ module.exports = function (deps, shared) {
     return { name, binPath: ref.indexOf("/") >= 0 ? shared.trimPath(parts.join("/")) : undefined };
   }
 
-  /* The bin path a sequence named `name` sits in (project tree), or null. */
+  /* The bin path of the one sequence project item named `name` (project tree), or null when there is none or
+     several share the name: the answer would then be a guess. */
   async function binOfSequence(project, name) {
     const tree = await projectLib.walkTree(project);
+    const bins = [];
     for (const e of tree) {
       if (e.kind !== "clip" || e.name !== name) continue;
-      if (await tryGet(() => e.clip.isSequence(), false)) return e.binPath;
+      if (await tryGet(() => e.clip.isSequence(), false)) bins.push(e.binPath);
     }
-    return null;
+    return bins.length === 1 ? bins[0] : null;
   }
+
+  /* The name Premiere gives a sequence made with a dot in its name: cut at the last dot ("Launch 0.8" -> "Launch 0"). */
+  function cutName(name) {
+    const i = name.lastIndexOf(".");
+    return i > 0 ? name.slice(0, i) : null;
+  }
+
 
   return {
     ops: {
@@ -709,6 +718,7 @@ module.exports = function (deps, shared) {
           const binPath = typeof op.bin === "string" ? shared.trimPath(op.bin) : null;
           const folder = binPath === null ? null : await shared.binAt(project, binPath);
           let made = null;
+          let renamed = null;  // set when Premiere cut the name at a dot: the rename back is a follow-up
           return {
             target: { sequence: op.name, items: entries.map(projectLib.itemRef), bin: binPath },
             keys: [[`sequence:new:${op.name}`, "create"]],
@@ -718,11 +728,40 @@ module.exports = function (deps, shared) {
               // createSequenceFromMedia(name, clipProjectItems, targetBin?)
               made = await making(project, () => (folder ? project.createSequenceFromMedia(op.name, items, folder)
                 : project.createSequenceFromMedia(op.name, items)));
+              const cut = cutName(op.name);
+              if (cut !== null && made.fresh.length === 1 && made.fresh[0].sequence === cut) {
+                renamed = { from: cut, to: op.name };
+              }
+            },
+            /* The rename back: apply_ops runs `build` in a transaction of its own (this file starts none). The
+               sequence's own project item is read here; a failure is only reported by readBack. */
+            async followUp() {
+              if (!renamed) return null;
+              try {
+                const guid = made.fresh[0].guid;
+                const e = guid ? await refetch(project, guid) : null;
+                if (!e) throw new BridgeError("NOT_FOUND", `The new sequence (guid ${guid || "unreadable"}) is not in the project any more.`);
+                const item = await e.seq.getProjectItem();
+                if (!item || !core.isFn(item, "createSetNameAction")) {
+                  throw new BridgeError("UNSUPPORTED", "ProjectItem#createSetNameAction is not available on this Premiere build.");
+                }
+                return () => [item.createSetNameAction(op.name)];
+              } catch (e) {
+                renamed.error = core.errorMessage(e);
+                return null;
+              }
             },
             async readBack() {
+              if (renamed && made && made.fresh.length === 1) {  // read the name back, not what the rename was asked
+                const now = await tryGet(() => refetch(project, made.fresh[0].guid));
+                if (now && now.name) made.fresh[0] = { sequence: now.name, guid: made.fresh[0].guid };
+                renamed.now = made.fresh[0].sequence;
+              }
               const r = madeBack(made, op.name);
+              if (renamed) r.readBack.renamed = renamed;
               if (made && made.fresh.length === 1) {
-                const at = await tryGet(() => binOfSequence(project, op.name));
+                // the sequence's own item: by its name as it now stands (the asked one, or the cut one if the rename failed)
+                const at = await tryGet(() => binOfSequence(project, made.fresh[0].sequence));
                 r.readBack.bin = at;
                 if (binPath !== null && at !== binPath) r.verified = false;
               }
